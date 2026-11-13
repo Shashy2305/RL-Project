@@ -1,0 +1,9 @@
+# Raw/large data stays local, out of GitHub -- single source of truth is the main
+# project's ~/.ros/outcomes and ~/.ros/bags. See CLAUDE.md "Where things are".
+camera_scratch_full/
+backup/
+handoff_snapshot
+
+# Python
+__pycache__/
+*.pyc

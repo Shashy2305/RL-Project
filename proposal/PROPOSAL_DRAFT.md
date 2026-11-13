@@ -1,0 +1,16 @@
+# Learning from our own pick-and-place data: a reward model and safe exploration on the real arm (DRAFT, 1 page)
+
+**Problem.** Our Kinova Gen3 arm does voice-driven pick-and-place and the full "give me coffee" routine, but a live pick succeeds only 67% of the time (163 of 242 live picks), and a 9+ step plan 45% (13 of 29). Today every fix is hand-tuned by us after a failure. We want the system to find out by itself which settings work for which object and position, so the failure rate falls with use.
+
+**What we already have (no new hardware).** 328 live commands, 242 picks and 187 places, each with a success label and a reason; all autonomous. Every record carries a code-version tag. A joint-state / end-effector / gripper rosbag recorder (no cameras) ran for 96 h (106 M messages, 3.1 GB). The 123 logged failures are sorted into causes: planning/kinematics 55%, parameter-related 30%, other 10%, perception 2%, hardware 2%. A randomized-parameter exploration mode exists, with hard-clamped safe ranges checked against the live planner, a confirmation gate, and 686 passing tests. It has never been run on the arm.
+
+**Plan, in three stages, each usable on its own.**
+1. **Reward model, offline, laptop only (about 2 weeks).** Train a small model on the existing logs that predicts "will this pick/place succeed" from information known before acting (object, position, neighbours, camera confidence, chosen settings). Check it on held-out episodes. The check: it must beat the simple "always predict the average" baseline. No arm needed.
+2. **Exploration campaign, real arm (about 2 weeks).** Run 100-200 supervised picks in dry-run-checked, safe-range randomized mode, with a person present and the usual "go, I'm clear" rule. This adds the variation the current data lacks (right now settings barely vary, so a model cannot learn what they do). Safe ranges and the reason for each limit are already documented.
+3. **Use it (about 2 weeks).** Pick the settings the reward model scores highest, compare 30+ runs against today's fixed settings on the same objects, and report the success rate with its spread.
+
+**Simulation or real arm?** Real arm for data and the final test. Our simulation does not model grasp contact, so a policy trained there would not transfer, and it would take months to build. Simulation is a stretch goal only: replaying the reward model on planned (not executed) motions to filter out unsafe candidates before the arm moves. That check already exists as a plan-only test against the live planner.
+
+**Success looks like:** a reward model that predicts held-out outcomes better than the baseline, and a measured drop in the live pick failure rate (for example 67% to 80%+) on cups and mice.
+
+**Risks and limits.** About 240 live picks is small, and 123 failures are mostly planning problems that settings cannot fix. The model may therefore mainly learn "which positions are unreachable". Exploration moves the real arm, so it stays supervised and inside the clamped ranges, and starts with a dry run. Three things are still open: whether the grasp method is decided early enough to count as the policy's choice (it is decided after hover and centring), a few early labels that are not real grasps, and the recorder, which is stopped right now.
