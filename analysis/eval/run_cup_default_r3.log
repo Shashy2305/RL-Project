@@ -1,0 +1,27 @@
+[eval] eval_cup_default_r3: 1 setup + 24 scored cycles
+[eval] cycle 0 (setup) cup_00 (0.37,-0.14) -> away (0.26,-0.38)
+[eval] condition verified from the first pick record (default, policy_id=-)
+[eval] cycle 1 (scored) cup_00 (0.26,-0.41) -> weak (0.45,+0.03)
+[eval] cycle 2 (scored) cup_00 (0.46,+0.02) -> away (0.32,-0.18)
+[eval] cycle 3 (scored) cup_01 (0.33,-0.20) -> weak (0.42,-0.02)
+[eval] cycle 4 (scored) cup_00 (0.43,-0.05) -> away (0.43,-0.33)
+[eval] cycle 5 (scored) cup_01 (0.42,-0.37) -> weak (0.40,+0.07)
+[eval] cycle 6 (scored) cup_02 (0.41,+0.07) -> away (0.24,+0.22)
+[eval] cycle 7 (scored) cup_00 (0.23,+0.20) -> weak (0.46,+0.05)
+[eval] cycle 7 FAILED: 2 -- place: the opening fingers would hit the scissors next to the target spot
+[eval] no fresh cup found (streak 1/5)
+
+[eval] stopping after this cycle (Ctrl-C) ...
+[eval] stopped at cycle 8; 6 scored successes so far. Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/eval/progress_cup_default_r3.jsonl
+Traceback (most recent call last):
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/policy_eval_runner.py", line 218, in <module>
+    main()
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/policy_eval_runner.py", line 214, in main
+    rclpy.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 130, in shutdown
+    _shutdown(context=context)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/utilities.py", line 58, in shutdown
+    return context.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/context.py", line 102, in shutdown
+    self.__context.shutdown()
+rclpy._rclpy_pybind11.RCLError: failed to shutdown: rcl_shutdown already called on the given context, at ./src/rcl/init.c:241

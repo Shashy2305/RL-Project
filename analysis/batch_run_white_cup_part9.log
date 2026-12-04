@@ -1,0 +1,9 @@
+nohup: ignoring input
+[runner] target: 133 cycles, label=cup color=None seed_object_id=cup_01 scene_base=white_cup_2026-11-15
+[runner] cycle 1/133 (scene_id=white_cup_2026-11-15_0001): cup_01 at (0.40,-0.17) -> (0.47,-0.14)
+[runner] cycle 1 FAILED: step 2 -- place: the opening fingers would hit the scissors next to the target spot
+[runner] 1/133 done, 0 real successes so far
+[runner] cycle 2/133 (scene_id=white_cup_2026-11-15_0002): cup_01 at (0.42,-0.17) -> (0.27,+0.12)
+[runner] cycle 2 FAILED: step 1 -- pick: the gripper is already holding something — put it down first ("put it down"); opening it now would drop it from the air
+[runner] stopping: 2 consecutive failures with the object still at ~(0.4224, -0.1663) -- that spot is likely a dead zone (e.g. a hover-approach failure), not something retrying will fix. Move the object by hand before resuming.
+[runner] stopped: 2/133 cycles done, 0 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl

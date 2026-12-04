@@ -1,0 +1,27 @@
+[runner] target: 18 cycles, label=cup color=None seed_object_id=cup_02 scene_id=blue_cup_2026-11-15
+[runner] cycle 1/18: cup_02 at (0.31,-0.48) -> (0.27,+0.43)
+[runner] 1/18 done, 1 looked ok so far
+[runner] cycle 2/18: cup_05 at (0.23,+0.42) -> (0.18,-0.04)
+[runner] 2/18 done, 2 looked ok so far
+[runner] cycle 3/18: cup_02 at (0.17,-0.07) -> (0.20,-0.44)
+[runner] 3/18 done, 3 looked ok so far
+[runner] cycle 4/18: cup_01 at (0.20,-0.48) -> (0.53,-0.04)
+[runner] 4/18 done, 4 looked ok so far
+[runner] cycle 5/18: cup_02 at (0.51,-0.05) -> (0.18,+0.05)
+[runner] 5/18 done, 5 looked ok so far
+[runner] cycle 6/18: cup_01 at (0.17,+0.02) -> (0.38,-0.40)
+[runner] 6/18 done, 6 looked ok so far
+[runner] cycle 7/18: cup_02 at (0.38,-0.43) -> (0.28,+0.15)
+[runner] 7/18 done, 7 looked ok so far
+[runner] cycle 8/18: cup_04 at (0.26,+0.14) -> (0.49,+0.05)
+[runner] 8/18 done, 8 looked ok so far
+[runner] cycle 9/18: cup_01 at (0.47,+0.06) -> (0.16,+0.25)
+[runner] 9/18 done, 9 looked ok so far
+[runner] no fresh cup found (near (0.158, 0.252)) (streak 1/5)
+[runner] no fresh cup found (near (0.158, 0.252)) (streak 2/5)
+[runner] no fresh cup found (near (0.158, 0.252)) (streak 3/5)
+[runner] no fresh cup found (near (0.158, 0.252)) (streak 4/5)
+[runner] no fresh cup found (near (0.158, 0.252)) (streak 5/5)
+[runner] stopping: the target object has been missing too long -- check it is on the table and visible
+[runner] stopped: 9/18 cycles done, 9 looked ok. Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl
+[runner] the real success/failure numbers are in ~/.ros/outcomes/, not this guess -- check the CSV export after the batch.

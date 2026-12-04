@@ -1,0 +1,38 @@
+[eval] eval_cup_default_r2: 1 setup + 24 scored cycles
+[eval] cycle 0 (setup) cup_00 (0.33,-0.35) -> away (0.32,-0.21)
+[eval] condition verified from the first pick record (default, policy_id=-)
+[eval] cycle 1 (scored) cup_00 (0.33,-0.25) -> weak (0.48,-0.02)
+[eval] cycle 2 (scored) cup_02 (0.47,-0.05) -> away (0.23,-0.16)
+[eval] cycle 3 (scored) cup_00 (0.21,-0.17) -> weak (0.45,-0.02)
+[eval] cycle 4 (scored) cup_01 (0.44,-0.05) -> away (0.27,-0.21)
+[eval] cycle 5 (scored) cup_00 (0.25,-0.24) -> weak (0.47,+0.04)
+[eval] cycle 6 (scored) cup_01 (0.46,-0.00) -> away (0.24,-0.17)
+[eval] cycle 7 (scored) cup_00 (0.22,-0.19) -> weak (0.42,+0.04)
+[eval] cycle 8 (scored) cup_00 (0.40,+0.02) -> away (0.34,-0.31)
+[eval] cycle 9 (scored) cup_00 (0.33,-0.33) -> weak (0.47,+0.02)
+[eval] cycle 10 (scored) cup_00 (0.46,+0.00) -> away (0.41,-0.16)
+[eval] cycle 11 (scored) cup_01 (0.39,-0.20) -> weak (0.41,+0.07)
+[eval] cycle 12 (scored) cup_02 (0.39,+0.07) -> away (0.47,-0.28)
+[eval] cycle 13 (scored) cup_00 (0.48,-0.33) -> weak (0.43,-0.01)
+[eval] cycle 14 (scored) cup_00 (0.44,-0.03) -> away (0.20,-0.24)
+[eval] cycle 15 (scored) cup_01 (0.21,-0.27) -> weak (0.47,+0.01)
+[eval] cycle 16 (scored) cup_00 (0.48,+0.01) -> away (0.29,-0.22)
+[eval] cycle 17 (scored) cup_01 (0.30,-0.26) -> weak (0.44,+0.01)
+[eval] cycle 18 (scored) cup_00 (0.44,-0.02) -> away (0.29,-0.24)
+[eval] cycle 18 FAILED: 2 -- None
+
+[eval] stopping after this cycle (Ctrl-C) ...
+[eval] STOPPING: the arm never started the plan (status stayed READY for 25 s) -- the plan was not received. Check the controller; nothing else was sent.
+[eval] stopped at cycle 19; 17 scored successes so far. Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/eval/progress_cup_default_r2.jsonl
+Traceback (most recent call last):
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/policy_eval_runner.py", line 218, in <module>
+    main()
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/policy_eval_runner.py", line 214, in main
+    rclpy.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 130, in shutdown
+    _shutdown(context=context)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/utilities.py", line 58, in shutdown
+    return context.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/context.py", line 102, in shutdown
+    self.__context.shutdown()
+rclpy._rclpy_pybind11.RCLError: failed to shutdown: rcl_shutdown already called on the given context, at ./src/rcl/init.c:241

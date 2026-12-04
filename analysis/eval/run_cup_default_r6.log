@@ -1,0 +1,4 @@
+[manual] mouse mouse_02 at (0.34,-0.06); safe drop spot (0.45,-0.33); 12 trials; the arm moves 8 s after the cup is still at the printed spot
+[manual] TRIAL 1/12: put the CUP 9 cm from the mouse, direction +x (target about (0.43,-0.06)). Then step back.
+[manual] STOPPING: no cup seen at the printed spot (or Ctrl-C)
+[manual] stopped. Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/eval/progress_cup_default_r6.jsonl

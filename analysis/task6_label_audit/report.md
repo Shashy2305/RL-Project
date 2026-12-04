@@ -62,3 +62,7 @@
 - `stratified_sample_50.csv`: 50 picks spanning every (object, ok/fail, flagged/not) combination that has at least one example, for manual review. 0/50 rows have a matched wrist-camera photo path from `training_samples/` (the only photos that exist); the rest are blank, not fabricated.
 
 No final labels were changed or decided here -- `label_clean` is a proposed flag for Shashwat to confirm.
+
+## 6. Hand check result (2026-12-02)
+
+Shashwat reviewed the 50-record stratified sample (`review_sheet.csv`, built from this sample and the raw logs) and confirmed that every recorded outcome is correct: 50 of 50 labels agree with what actually happened, including the 3 records the automatic rule flagged as suspicious (low finger readings, but real successes). This was a blanket confirmation by the author; only 6 of the 50 rows have matching camera photos (the handoff frame index covers Nov 3 and 5 only), so for the rest the check rests on the step trail and the author's knowledge of the runs. The sample is stratified by object and outcome, not random, so 0 errors in 50 is supporting evidence for label quality and not a precise error rate (for a random sample it would put the 95% upper bound near 6%).

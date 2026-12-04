@@ -1,0 +1,6 @@
+[runner] target: 48 cycles, label=mouse color=None seed_object_id=mouse_03 scene_base=mouse_2026-11-16
+[runner] new scene mouse_2026-11-16_0001 (train_pool, 5 picks)
+[runner] cycle 1/48 (scene_id=mouse_2026-11-16_0001): mouse_03 at (0.38,-0.04) -> (0.47,+0.02)
+[runner] cycle 1 FAILED: step 1 -- pick: no way to grasp the mouse here (side grasp only, and none fits)
+[runner] stopping: 1 consecutive failures with the object still at ~(0.3773, -0.0355) -- that spot is likely a dead zone (e.g. a hover-approach failure), not something retrying will fix. Move the object by hand before resuming.
+[runner] stopped: 1/48 cycles done, 0 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_mouse_any.jsonl

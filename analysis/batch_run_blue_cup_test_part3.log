@@ -1,0 +1,6 @@
+[runner] target: 2 cycles, label=cup color=None seed_object_id=cup_04 scene_id=blue_cup_2026-11-15
+[runner] cycle 1/2: cup_04 at (0.22,-0.41) -> (0.16,-0.10)
+[runner] 1/2 done, 1 real successes so far
+[runner] cycle 2/2: cup_01 at (0.13,-0.12) -> (0.52,+0.03)
+[runner] 2/2 done, 2 real successes so far
+[runner] stopped: 2/2 cycles done, 2 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl

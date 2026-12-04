@@ -7,3 +7,4 @@ handoff_snapshot
 # Python
 __pycache__/
 *.pyc
+.venv/

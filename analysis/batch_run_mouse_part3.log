@@ -1,0 +1,26 @@
+[runner] target: 47 cycles, label=mouse color=None seed_object_id=mouse_03 scene_base=mouse_2026-11-16
+[runner] new scene mouse_2026-11-16_0002 (train_pool, 5 picks)
+[runner] cycle 1/47 (scene_id=mouse_2026-11-16_0002): mouse_03 at (0.38,-0.04) -> (0.33,+0.10)
+[runner] cycle 1 FAILED: step 1 -- pick: no way to grasp the mouse here (side grasp only, and none fits)
+[runner] 1/47 done, 0 real successes so far
+[runner] cycle 2/47 (scene_id=mouse_2026-11-16_0002): mouse_03 at (0.38,-0.04) -> (0.26,-0.11)
+[runner] 2/47 done, 1 real successes so far
+[runner] cycle 3/47 (scene_id=mouse_2026-11-16_0002): mouse_03 at (0.24,-0.15) -> (0.51,-0.17)
+[runner] 3/47 done, 2 real successes so far
+[runner] cycle 4/47 (scene_id=mouse_2026-11-16_0002): mouse_01 at (0.48,-0.19) -> (0.18,+0.12)
+[runner] 4/47 done, 3 real successes so far
+[runner] cycle 5/47 (scene_id=mouse_2026-11-16_0002): mouse_03 at (0.18,+0.10) -> (0.50,-0.16)
+[runner] 5/47 done, 4 real successes so far
+[runner] new scene mouse_2026-11-16_0003 (train_pool, 5 picks)
+[runner] cycle 6/47 (scene_id=mouse_2026-11-16_0003): mouse_00 at (0.48,-0.17) -> (0.24,-0.26)
+[runner] cycle 6 FAILED: step 1 -- pick: no way to grasp the mouse here (side grasp only, and none fits)
+[runner] 6/47 done, 4 real successes so far
+[runner] cycle 7/47 (scene_id=mouse_2026-11-16_0003): mouse_00 at (0.48,-0.17) -> (0.42,+0.00)
+[runner] 7/47 done, 5 real successes so far
+[runner] cycle 8/47 (scene_id=mouse_2026-11-16_0003): mouse_02 at (0.41,-0.02) -> (0.21,+0.14)
+[runner] cycle 8 FAILED: step 1 -- pick: no way to grasp the mouse here (side grasp only, and none fits)
+[runner] 8/47 done, 5 real successes so far
+[runner] cycle 9/47 (scene_id=mouse_2026-11-16_0003): mouse_02 at (0.42,-0.04) -> (0.33,+0.10)
+[runner] cycle 9 FAILED: step 1 -- pick: no way to grasp the mouse here (side grasp only, and none fits)
+[runner] stopping: 2 consecutive failures with the object still at ~(0.4179, -0.0432) -- that spot is likely a dead zone (e.g. a hover-approach failure), not something retrying will fix. Move the object by hand before resuming.
+[runner] stopped: 9/47 cycles done, 5 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_mouse_any.jsonl

@@ -1,0 +1,29 @@
+[runner] target: 68 cycles, label=cup color=None seed_object_id=cup_00 scene_base=white_cup_2026-11-15b
+[runner] new scene white_cup_2026-11-15b_0000x7 (test_pool, 5 picks)
+[runner] cycle 1/68 (scene_id=white_cup_2026-11-15b_0000x7): cup_00 at (0.31,+0.01) -> (0.50,+0.02)
+[runner] 1/68 done, 1 real successes so far
+[runner] cycle 2/68 (scene_id=white_cup_2026-11-15b_0000x7): cup_00 at (0.49,+0.02) -> (0.35,-0.23)
+[runner] 2/68 done, 2 real successes so far
+[runner] cycle 3/68 (scene_id=white_cup_2026-11-15b_0000x7): cup_01 at (0.34,-0.25) -> (0.50,+0.02)
+[runner] 3/68 done, 3 real successes so far
+[runner] cycle 4/68 (scene_id=white_cup_2026-11-15b_0000x7): cup_01 at (0.49,+0.01) -> (0.41,-0.28)
+[runner] 4/68 done, 4 real successes so far
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] cycle 5/68 (scene_id=white_cup_2026-11-15b_0000x7): cup_01 at (0.38,-0.33) -> (0.31,-0.22)
+[runner] 5/68 done, 5 real successes so far
+[runner] new scene white_cup_2026-11-15b_0001 (train_pool, 5 picks)
+[runner] cycle 6/68 (scene_id=white_cup_2026-11-15b_0001): cup_01 at (0.30,-0.23) -> (0.21,-0.06)
+[runner] 6/68 done, 6 real successes so far
+[runner] cycle 7/68 (scene_id=white_cup_2026-11-15b_0001): cup_01 at (0.19,-0.08) -> (0.44,-0.19)
+[runner] 7/68 done, 7 real successes so far
+[runner] cycle 8/68 (scene_id=white_cup_2026-11-15b_0001): cup_04 at (0.44,-0.21) -> (0.32,-0.26)
+[runner] 8/68 done, 8 real successes so far
+[runner] cycle 9/68 (scene_id=white_cup_2026-11-15b_0001): cup_02 at (0.26,-0.42) -> (0.46,+0.04)
+[runner] 9/68 done, 9 real successes so far
+[runner] cycle 10/68 (scene_id=white_cup_2026-11-15b_0001): cup_00 at (0.44,+0.03) -> (0.21,+0.32)
+[runner] 10/68 done, 10 real successes so far
+[runner] new scene white_cup_2026-11-15b_0002x2 (train_pool, 5 picks)
+[runner] cycle 11/68 (scene_id=white_cup_2026-11-15b_0002x2): cup_01 at (0.21,+0.31) -> (0.47,-0.22)
+
+[runner] stopping after this cycle (Ctrl-C) ...

@@ -1,0 +1,103 @@
+{
+ "label": "cup",
+ "seed": 5051,
+ "note": "offsets of the cup centre from the mouse centre in base_link (x away from the robot, y to the left); the cup is placed by hand",
+ "positions": [
+  {
+   "index": 1,
+   "dist_m": 0.09,
+   "direction": "+x",
+   "dx": 0.09,
+   "dy": 0.0,
+   "zone": "d09"
+  },
+  {
+   "index": 2,
+   "dist_m": 0.09,
+   "direction": "+y",
+   "dx": 0.0,
+   "dy": 0.09,
+   "zone": "d09"
+  },
+  {
+   "index": 3,
+   "dist_m": 0.16,
+   "direction": "+y",
+   "dx": 0.0,
+   "dy": 0.16,
+   "zone": "d16"
+  },
+  {
+   "index": 4,
+   "dist_m": 0.12,
+   "direction": "+y",
+   "dx": 0.0,
+   "dy": 0.12,
+   "zone": "d12"
+  },
+  {
+   "index": 5,
+   "dist_m": 0.09,
+   "direction": "-y",
+   "dx": 0.0,
+   "dy": -0.09,
+   "zone": "d09"
+  },
+  {
+   "index": 6,
+   "dist_m": 0.12,
+   "direction": "-y",
+   "dx": 0.0,
+   "dy": -0.12,
+   "zone": "d12"
+  },
+  {
+   "index": 7,
+   "dist_m": 0.06,
+   "direction": "+y",
+   "dx": 0.0,
+   "dy": 0.06,
+   "zone": "d06"
+  },
+  {
+   "index": 8,
+   "dist_m": 0.12,
+   "direction": "+x",
+   "dx": 0.12,
+   "dy": 0.0,
+   "zone": "d12"
+  },
+  {
+   "index": 9,
+   "dist_m": 0.06,
+   "direction": "-y",
+   "dx": 0.0,
+   "dy": -0.06,
+   "zone": "d06"
+  },
+  {
+   "index": 10,
+   "dist_m": 0.16,
+   "direction": "-y",
+   "dx": 0.0,
+   "dy": -0.16,
+   "zone": "d16"
+  },
+  {
+   "index": 11,
+   "dist_m": 0.16,
+   "direction": "+x",
+   "dx": 0.16,
+   "dy": 0.0,
+   "zone": "d16"
+  },
+  {
+   "index": 12,
+   "dist_m": 0.06,
+   "direction": "+x",
+   "dx": 0.06,
+   "dy": 0.0,
+   "zone": "d06"
+  }
+ ]
+}

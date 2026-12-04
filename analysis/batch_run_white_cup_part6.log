@@ -1,0 +1,27 @@
+[runner] target: 152 cycles, label=cup color=None seed_object_id=cup_03 scene_base=white_cup_2026-11-15
+[runner] cycle 1/152 (scene_id=white_cup_2026-11-15_0001): cup_03 at (0.27,+0.08) -> (0.46,-0.00)
+[runner] cycle 1 FAILED: step 1 -- None
+[runner] 1/152 done, 0 real successes so far
+[runner] cycle 2/152 (scene_id=white_cup_2026-11-15_0002): cup_03 at (0.27,+0.08) -> (0.28,-0.02)
+[runner] 2/152 done, 1 real successes so far
+[runner] cycle 3/152 (scene_id=white_cup_2026-11-15_0003): cup_00 at (0.27,-0.05) -> (0.36,-0.22)
+[runner] 3/152 done, 2 real successes so far
+[runner] cycle 4/152 (scene_id=white_cup_2026-11-15_0004): cup_01 at (0.37,-0.24) -> (0.23,-0.39)
+[runner] 4/152 done, 3 real successes so far
+[runner] cycle 5/152 (scene_id=white_cup_2026-11-15_0005): cup_00 at (0.24,-0.41) -> (0.33,+0.04)
+[runner] 5/152 done, 4 real successes so far
+[runner] cycle 6/152 (scene_id=white_cup_2026-11-15_0006): cup_03 at (0.33,+0.03) -> (0.23,-0.02)
+[runner] 6/152 done, 5 real successes so far
+[runner] cycle 7/152 (scene_id=white_cup_2026-11-15_0007): cup_03 at (0.22,-0.10) -> (0.45,-0.03)
+[runner] 7/152 done, 6 real successes so far
+[runner] cycle 8/152 (scene_id=white_cup_2026-11-15_0008): cup_00 at (0.43,-0.04) -> (0.24,+0.14)
+[runner] 8/152 done, 7 real successes so far
+[runner] cycle 9/152 (scene_id=white_cup_2026-11-15_0009): cup_01 at (0.24,+0.13) -> (0.43,-0.01)
+[runner] command did not finish within 120.0s (streak 1)
+[runner] no fresh cup found (near (0.244, 0.14)) (streak 1/5)
+[runner] no fresh cup found (near (0.244, 0.14)) (streak 2/5)
+[runner] no fresh cup found (near (0.244, 0.14)) (streak 3/5)
+[runner] no fresh cup found (near (0.244, 0.14)) (streak 4/5)
+[runner] no fresh cup found (near (0.244, 0.14)) (streak 5/5)
+[runner] stopping: the target object has been missing too long -- check it is on the table and visible
+[runner] stopped: 8/152 cycles done, 7 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl

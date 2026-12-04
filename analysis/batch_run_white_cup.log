@@ -1,0 +1,90 @@
+[runner] target: 200 cycles, label=cup color=None seed_object_id=cup_02 scene_id=white_cup_2026-11-15
+[runner] cycle 1/200: cup_02 at (0.26,-0.43) -> (0.24,-0.30)
+[runner] 1/200 done, 1 real successes so far
+[runner] cycle 2/200: cup_02 at (0.23,-0.34) -> (0.20,+0.15)
+[runner] 2/200 done, 2 real successes so far
+[runner] cycle 3/200: cup_01 at (0.18,+0.13) -> (0.27,+0.43)
+[runner] 3/200 done, 3 real successes so far
+[runner] cycle 4/200: cup_02 at (0.25,+0.43) -> (0.23,-0.13)
+[runner] 4/200 done, 4 real successes so far
+[runner] cycle 5/200: cup_01 at (0.22,-0.14) -> (0.21,+0.29)
+[runner] 5/200 done, 5 real successes so far
+[runner] cycle 6/200: cup_01 at (0.21,+0.27) -> (0.16,-0.37)
+[runner] 6/200 done, 6 real successes so far
+[runner] cycle 7/200: cup_01 at (0.18,-0.40) -> (0.16,+0.23)
+[runner] 7/200 done, 7 real successes so far
+[runner] cycle 8/200: cup_01 at (0.16,+0.21) -> (0.21,+0.32)
+[runner] 8/200 done, 8 real successes so far
+[runner] cycle 9/200: cup_01 at (0.21,+0.31) -> (0.21,-0.19)
+[runner] 9/200 done, 9 real successes so far
+[runner] cycle 10/200: cup_03 at (0.21,-0.22) -> (0.35,-0.34)
+[runner] 10/200 done, 10 real successes so far
+[runner] cycle 11/200: cup_01 at (0.36,-0.36) -> (0.22,+0.16)
+[runner] 11/200 done, 11 real successes so far
+[runner] cycle 12/200: cup_01 at (0.22,+0.13) -> (0.35,-0.28)
+[runner] 12/200 done, 12 real successes so far
+[runner] cycle 13/200: cup_02 at (0.36,-0.31) -> (0.55,-0.13)
+[runner] 13/200 done, 13 real successes so far
+[runner] cycle 14/200: cup_02 at (0.54,-0.15) -> (0.17,+0.30)
+[runner] 14/200 done, 14 real successes so far
+[runner] cycle 15/200: cup_01 at (0.16,+0.29) -> (0.23,-0.37)
+[runner] 15/200 done, 15 real successes so far
+[runner] cycle 16/200: cup_02 at (0.23,-0.40) -> (0.18,-0.07)
+[runner] 16/200 done, 16 real successes so far
+[runner] cycle 17/200: cup_02 at (0.19,-0.09) -> (0.29,-0.31)
+[runner] 17/200 done, 17 real successes so far
+[runner] cycle 18/200: cup_01 at (0.28,-0.34) -> (0.55,-0.44)
+[runner] 18/200 done, 18 real successes so far
+[runner] cycle 19/200: cup_01 at (0.55,-0.47) -> (0.18,+0.14)
+[runner] cycle 19 FAILED: step 1 -- None
+[runner] 19/200 done, 18 real successes so far
+[runner] cycle 20/200: cup_01 at (0.55,-0.47) -> (0.23,+0.15)
+[runner] cycle 20 FAILED: step 1 -- None
+[runner] 20/200 done, 18 real successes so far
+[runner] cycle 21/200: cup_01 at (0.55,-0.47) -> (0.25,+0.09)
+[runner] cycle 21 FAILED: step 1 -- None
+[runner] 21/200 done, 18 real successes so far
+[runner] cycle 22/200: cup_01 at (0.55,-0.47) -> (0.20,+0.15)
+[runner] cycle 22 FAILED: step 1 -- None
+[runner] 22/200 done, 18 real successes so far
+[runner] cycle 23/200: cup_01 at (0.55,-0.47) -> (0.18,-0.06)
+[runner] cycle 23 FAILED: step 1 -- None
+[runner] 23/200 done, 18 real successes so far
+[runner] cycle 24/200: cup_01 at (0.56,-0.47) -> (0.53,+0.04)
+[runner] cycle 24 FAILED: step 1 -- None
+[runner] 24/200 done, 18 real successes so far
+[runner] cycle 25/200: cup_01 at (0.55,-0.47) -> (0.31,+0.14)
+[runner] cycle 25 FAILED: step 1 -- None
+[runner] 25/200 done, 18 real successes so far
+[runner] cycle 26/200: cup_01 at (0.55,-0.47) -> (0.22,+0.32)
+[runner] cycle 26 FAILED: step 1 -- None
+[runner] 26/200 done, 18 real successes so far
+[runner] cycle 27/200: cup_01 at (0.56,-0.47) -> (0.19,-0.26)
+[runner] cycle 27 FAILED: step 1 -- None
+[runner] 27/200 done, 18 real successes so far
+[runner] cycle 28/200: cup_01 at (0.56,-0.47) -> (0.30,-0.31)
+[runner] cycle 28 FAILED: step 1 -- None
+[runner] 28/200 done, 18 real successes so far
+[runner] cycle 29/200: cup_01 at (0.55,-0.47) -> (0.20,+0.36)
+[runner] cycle 29 FAILED: step 1 -- None
+[runner] 29/200 done, 18 real successes so far
+[runner] cycle 30/200: cup_01 at (0.55,-0.47) -> (0.25,+0.13)
+[runner] cycle 30 FAILED: step 1 -- None
+[runner] 30/200 done, 18 real successes so far
+[runner] cycle 31/200: cup_01 at (0.55,-0.47) -> (0.18,-0.02)
+[runner] cycle 31 FAILED: step 1 -- None
+[runner] 31/200 done, 18 real successes so far
+[runner] cycle 32/200: cup_01 at (0.55,-0.47) -> (0.17,+0.05)
+[runner] cycle 32 FAILED: step 1 -- None
+[runner] 32/200 done, 18 real successes so far
+[runner] cycle 33/200: cup_01 at (0.56,-0.47) -> (0.21,+0.42)
+[runner] cycle 33 FAILED: step 1 -- None
+[runner] 33/200 done, 18 real successes so far
+Traceback (most recent call last):
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/exploration_batch_runner.py", line 263, in <module>
+    main()
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/exploration_batch_runner.py", line 225, in main
+    pub.publish(msg)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/publisher.py", line 70, in publish
+    self.__publisher.publish(msg)
+rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:389

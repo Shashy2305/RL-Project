@@ -1,0 +1,28 @@
+<html><head><meta charset="utf-8"><style>
+@page{size:Letter;margin:0.7in}
+body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.28}
+h1{font-size:15pt;text-align:center;margin:0 0 6pt 0}
+h2{font-size:11.5pt;margin:8pt 0 2pt 0}
+p{margin:2pt 0 3pt 0}li{margin-bottom:2pt}ul,ol{margin:2pt 0 2pt 0}
+</style></head><body>
+<h1>Uncertainty-Aware Policy Learning from Real Robot Grasps: CS258 Final Project Proposal (Revised) - Individual project</h1>
+<h2>Overview:</h2>
+<p>My lab's Kinova Gen3 arm picks cups and computer mice with fixed rules. Its logs hold about 990 live pick attempts, including 201 from the rule-based default controller (75% success) and 549 randomized-parameter picks that I collected on purpose. Following the feedback on my first proposal, I simplified the task to a <b>one-step grasp-selection problem</b>: given an object's position and scene, choose the grasp method (top or side) and the grasp and hover heights. I checked the logs for a multi-step effect: in 277 live top-grasp attempts, success (91-92% for both cups and mice) did not change with the number of other objects or with the pick order, so a multi-step MDP is not justified. A learned success model will act as the reward model. Training a policy against it risks exploiting the model's errors, so the central question is: <b>do improvements that the learned model predicts actually translate into better grasping on the real robot, and does an ensemble-uncertainty penalty make them more reliable?</b></p>
+<h2>What will be done:</h2>
+<ol>
+<li><b>Prepare the data.</b> Re-label false successes (e.g. a pinch on a cup rim) using grip readings, checked by hand on about 50 records. Mark failures unrelated to the grasp (perception, planning, hardware) as a baseline failure rate. Use only information known before acting as inputs; split by scene and time.</li>
+<li><b>Behavior cloning (BC).</b> Train a policy on the successful real grasps to output method and grasp/hover heights from the pre-grasp state. Because most of my data uses randomized parameters, these demonstrations are successful random choices, not expert behavior; I will state this limit in the report.</li>
+<li><b>Reward model.</b> Train an ensemble of 5 success-prediction models. Their mean is the predicted success probability; their disagreement measures uncertainty.</li>
+<li><b>PPO fine-tuning.</b> Starting from BC, fine-tune with PPO against the learned model, as in Project 4. Compare plain learned reward with a reward penalized by ensemble disagreement (lambda > 0).</li>
+<li><b>Real-arm test.</b> Run four policies on the same layouts: the rule-based heuristic, BC alone, BC + PPO, and BC + PPO + uncertainty penalty. All real-arm work is supervised, uses a typed confirmation before each session, and stays inside parameter limits that were checked against the motion planner.</li>
+</ol>
+<h2>Evaluation:</h2>
+<ul>
+<li><b>Offline:</b> prediction accuracy and calibration on held-out scenes; whether disagreement tracks error; and the exploitation gap (the PPO policy's predicted success under the training model versus under a model trained on independent data) as lambda changes.</li>
+<li><b>Real arm:</b> measured success rate for each of the four policies on identical layouts, with confidence intervals. Since the baseline already succeeds on most picks, I will focus the test on positions and conditions where it is weaker (for example cups far from the base, where success is about 80%, and crowded scenes). The key comparison is predicted versus measured success for each policy. Inconclusive results will be reported as such.</li>
+<li><b>Hypothesis:</b> without the penalty PPO exploits the model and real success falls short of the prediction; with it, the two agree more closely.</li>
+</ul>
+<h2>Course principles emphasized</h2>
+<p>Reward learning from real outcomes; imitation learning (BC); policy gradients and actor-critic (PPO); exploration versus exploitation, offline learning and distribution shift (randomized data, uncertainty penalty).</p>
+<p><b>Timeline:</b> offline models and policies Nov 23-29; real-arm tests Nov 30-Dec 4; report, code and video Dec 10; presentation Dec 11. <b>Fallback:</b> if robot time is short, the real test compares only the heuristic against BC + PPO with penalty; the offline results stand on their own.</p>
+</body></html>

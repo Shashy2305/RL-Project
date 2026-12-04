@@ -1,0 +1,100 @@
+[runner] target: 117 cycles, label=cup color=None seed_object_id=cup_00 scene_base=white_cup_2026-11-15
+[runner] cycle 1/117 (scene_id=white_cup_2026-11-15_0001): cup_00 at (0.51,-0.17) -> (0.35,-0.01)
+[runner] 1/117 done, 1 real successes so far
+[runner] cycle 2/117 (scene_id=white_cup_2026-11-15_0002): cup_02 at (0.34,-0.03) -> (0.23,-0.39)
+[runner] 2/117 done, 2 real successes so far
+[runner] cycle 3/117 (scene_id=white_cup_2026-11-15_0003): cup_03 at (0.24,-0.42) -> (0.50,-0.08)
+[runner] 3/117 done, 3 real successes so far
+[runner] cycle 4/117 (scene_id=white_cup_2026-11-15_0004): cup_03 at (0.51,-0.11) -> (0.21,+0.26)
+[runner] 4/117 done, 4 real successes so far
+[runner] cycle 5/117 (scene_id=white_cup_2026-11-15_0005): cup_01 at (0.22,+0.23) -> (0.36,-0.20)
+[runner] 5/117 done, 5 real successes so far
+[runner] cycle 6/117 (scene_id=white_cup_2026-11-15_0006): cup_00 at (0.37,-0.22) -> (0.22,+0.37)
+[runner] 6/117 done, 6 real successes so far
+[runner] cycle 7/117 (scene_id=white_cup_2026-11-15_0007): cup_01 at (0.22,+0.34) -> (0.52,-0.08)
+[runner] 7/117 done, 7 real successes so far
+[runner] cycle 8/117 (scene_id=white_cup_2026-11-15_0008): cup_02 at (0.53,-0.10) -> (0.22,-0.40)
+[runner] 8/117 done, 8 real successes so far
+[runner] cycle 9/117 (scene_id=white_cup_2026-11-15_0009): cup_01 at (0.23,-0.43) -> (0.30,+0.04)
+[runner] 9/117 done, 9 real successes so far
+[runner] cycle 10/117 (scene_id=white_cup_2026-11-15_0010): cup_05 at (0.30,+0.01) -> (0.25,+0.23)
+[runner] 10/117 done, 10 real successes so far
+[runner] cycle 11/117 (scene_id=white_cup_2026-11-15_0011): cup_00 at (0.26,+0.20) -> (0.44,-0.04)
+[runner] 11/117 done, 11 real successes so far
+[runner] cycle 12/117 (scene_id=white_cup_2026-11-15_0012): cup_00 at (0.44,-0.06) -> (0.18,+0.35)
+[runner] 12/117 done, 12 real successes so far
+[runner] cycle 13/117 (scene_id=white_cup_2026-11-15_0013): cup_00 at (0.20,+0.33) -> (0.31,+0.11)
+[runner] 13/117 done, 13 real successes so far
+[runner] cycle 14/117 (scene_id=white_cup_2026-11-15_0014): cup_02 at (0.32,+0.09) -> (0.22,-0.34)
+[runner] 14/117 done, 14 real successes so far
+[runner] cycle 15/117 (scene_id=white_cup_2026-11-15_0015): cup_02 at (0.24,-0.37) -> (0.35,+0.00)
+[runner] 15/117 done, 15 real successes so far
+[runner] cycle 16/117 (scene_id=white_cup_2026-11-15_0016): cup_03 at (0.35,-0.03) -> (0.29,-0.20)
+[runner] 16/117 done, 16 real successes so far
+[runner] cycle 17/117 (scene_id=white_cup_2026-11-15_0017): cup_03 at (0.29,-0.21) -> (0.39,-0.21)
+[runner] 17/117 done, 17 real successes so far
+[runner] cycle 18/117 (scene_id=white_cup_2026-11-15_0018): cup_03 at (0.36,-0.24) -> (0.20,-0.01)
+[runner] cycle 18 FAILED: step 1 -- None
+[runner] 18/117 done, 17 real successes so far
+[runner] cycle 19/117 (scene_id=white_cup_2026-11-15_0019): cup_03 at (0.36,-0.24) -> (0.45,-0.00)
+[runner] 19/117 done, 18 real successes so far
+[runner] cycle 20/117 (scene_id=white_cup_2026-11-15_0020): cup_02 at (0.46,-0.03) -> (0.25,-0.08)
+[runner] 20/117 done, 19 real successes so far
+[runner] cycle 21/117 (scene_id=white_cup_2026-11-15_0021): cup_04 at (0.24,-0.10) -> (0.33,-0.22)
+[runner] 21/117 done, 20 real successes so far
+[runner] cycle 22/117 (scene_id=white_cup_2026-11-15_0022): cup_04 at (0.33,-0.25) -> (0.27,+0.02)
+[runner] 22/117 done, 21 real successes so far
+[runner] cycle 23/117 (scene_id=white_cup_2026-11-15_0023): cup_02 at (0.28,-0.01) -> (0.46,+0.01)
+[runner] 23/117 done, 22 real successes so far
+[runner] cycle 24/117 (scene_id=white_cup_2026-11-15_0024): cup_03 at (0.46,-0.01) -> (0.33,-0.28)
+[runner] 24/117 done, 23 real successes so far
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] could not find a free random spot inside the side-grasp zone after 300 tries -- skipping this cycle
+[runner] cycle 25/117 (scene_id=white_cup_2026-11-15_0025): cup_02 at (0.32,-0.31) -> (0.45,-0.05)
+[runner] 25/117 done, 24 real successes so far
+[runner] cycle 26/117 (scene_id=white_cup_2026-11-15_0026): cup_02 at (0.46,-0.08) -> (0.20,-0.13)
+[runner] 26/117 done, 25 real successes so far
+[runner] cycle 27/117 (scene_id=white_cup_2026-11-15_0027): cup_00 at (0.20,-0.16) -> (0.38,+0.08)
+[runner] 27/117 done, 26 real successes so far
+[runner] cycle 28/117 (scene_id=white_cup_2026-11-15_0028): cup_02 at (0.35,+0.04) -> (0.29,-0.32)
+[runner] 28/117 done, 27 real successes so far
+[runner] cycle 29/117 (scene_id=white_cup_2026-11-15_0029): cup_00 at (0.28,-0.34) -> (0.38,-0.17)
+[runner] 29/117 done, 28 real successes so far
+[runner] cycle 30/117 (scene_id=white_cup_2026-11-15_0030): cup_02 at (0.36,-0.16) -> (0.21,+0.33)
+[runner] 30/117 done, 29 real successes so far
+[runner] cycle 31/117 (scene_id=white_cup_2026-11-15_0031): cup_02 at (0.20,+0.31) -> (0.37,+0.02)
+[runner] 31/117 done, 30 real successes so far
+[runner] cycle 32/117 (scene_id=white_cup_2026-11-15_0032): cup_02 at (0.36,-0.00) -> (0.20,-0.11)
+[runner] 32/117 done, 31 real successes so far
+[runner] cycle 33/117 (scene_id=white_cup_2026-11-15_0033): cup_00 at (0.18,-0.13) -> (0.43,+0.01)
+[runner] 33/117 done, 32 real successes so far
+[runner] cycle 34/117 (scene_id=white_cup_2026-11-15_0034): cup_00 at (0.42,-0.01) -> (0.21,+0.20)
+[runner] 34/117 done, 33 real successes so far
+[runner] cycle 35/117 (scene_id=white_cup_2026-11-15_0035): cup_03 at (0.19,+0.18) -> (0.35,-0.20)
+[runner] 35/117 done, 34 real successes so far
+[runner] cycle 36/117 (scene_id=white_cup_2026-11-15_0036): cup_02 at (0.34,-0.22) -> (0.29,+0.06)
+[runner] 36/117 done, 35 real successes so far
+[runner] cycle 37/117 (scene_id=white_cup_2026-11-15_0037): cup_00 at (0.28,+0.04) -> (0.40,+0.07)
+
+[runner] stopping after this cycle (Ctrl-C) ...
+[runner] cycle 37 FAILED: step 2 -- None
+[runner] 37/117 done, 35 real successes so far
+[runner] stopped: 37/117 cycles done, 35 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl
+Traceback (most recent call last):
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/exploration_batch_runner.py", line 319, in <module>
+    main()
+  File "/mnt/ros_workspace/reward_model_rlproject/scripts/exploration_batch_runner.py", line 315, in main
+    rclpy.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 130, in shutdown
+    _shutdown(context=context)
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/utilities.py", line 58, in shutdown
+    return context.shutdown()
+  File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/context.py", line 102, in shutdown
+    self.__context.shutdown()
+rclpy._rclpy_pybind11.RCLError: failed to shutdown: rcl_shutdown already called on the given context, at ./src/rcl/init.c:241

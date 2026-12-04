@@ -1,0 +1,24 @@
+[runner] target: 9 cycles, label=cup color=None seed_object_id=cup_01 scene_id=blue_cup_2026-11-15
+[runner] cycle 1/9: cup_01 at (0.48,+0.07) -> (0.34,-0.40)
+[runner] cycle 1 FAILED: step 1 -- pick: no way to grasp the cup here (side grasp only, and none fits)
+[runner] 1/9 done, 0 real successes so far
+[runner] cycle 2/9: cup_01 at (0.47,+0.07) -> (0.23,+0.16)
+[runner] 2/9 done, 1 real successes so far
+[runner] cycle 3/9: cup_02 at (0.20,+0.13) -> (0.19,+0.44)
+[runner] 3/9 done, 2 real successes so far
+[runner] cycle 4/9: cup_02 at (0.14,+0.42) -> (0.21,+0.25)
+[runner] 4/9 done, 3 real successes so far
+[runner] cycle 5/9: cup_01 at (0.19,+0.23) -> (0.16,-0.11)
+[runner] 5/9 done, 4 real successes so far
+[runner] cycle 6/9: cup_02 at (0.14,-0.15) -> (0.15,+0.44)
+[runner] 6/9 done, 5 real successes so far
+[runner] cycle 7/9: cup_01 at (0.11,+0.42) -> (0.30,-0.37)
+[runner] cycle 7 FAILED: step 2 -- place: the opening fingers would hit the cup next to the target spot
+[runner] 7/9 done, 5 real successes so far
+[runner] no fresh cup found (near (0.1078, 0.4228)) (streak 1/5)
+[runner] no fresh cup found (near (0.1078, 0.4228)) (streak 2/5)
+[runner] no fresh cup found (near (0.1078, 0.4228)) (streak 3/5)
+[runner] no fresh cup found (near (0.1078, 0.4228)) (streak 4/5)
+[runner] no fresh cup found (near (0.1078, 0.4228)) (streak 5/5)
+[runner] stopping: the target object has been missing too long -- check it is on the table and visible
+[runner] stopped: 7/9 cycles done, 5 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl

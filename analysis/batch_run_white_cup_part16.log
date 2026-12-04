@@ -1,0 +1,8 @@
+[runner] target: 61 cycles, label=cup color=None seed_object_id=cup_04 scene_base=white_cup_2026-11-15c
+[runner] new scene white_cup_2026-11-15c_0000x2 (test_pool, 5 picks)
+[runner] cycle 1/61 (scene_id=white_cup_2026-11-15c_0000x2): cup_04 at (0.31,-0.27) -> (0.50,+0.05)
+[runner] 1/61 done, 1 real successes so far
+[runner] cycle 2/61 (scene_id=white_cup_2026-11-15c_0000x2): cup_04 at (0.49,+0.06) -> (0.22,-0.33)
+[runner] cycle 2 FAILED: step 1 -- pick: no way to grasp the cup here (side grasp only, and none fits)
+[runner] stopping: 1 consecutive failures with the object still at ~(0.4862, 0.057) -- that spot is likely a dead zone (e.g. a hover-approach failure), not something retrying will fix. Move the object by hand before resuming.
+[runner] stopped: 2/61 cycles done, 1 real successes (confirmed from ~/.ros/outcomes/, not guessed). Progress: /mnt/ros_workspace/reward_model_rlproject/analysis/batch_progress_cup_any.jsonl
