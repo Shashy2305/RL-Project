@@ -491,3 +491,11 @@
 - scripts/make_video.py: 16 s time-lapse (report/media/pick_timelapse.mp4) from the 2026-11-03 run19 camera frames.
 - Deck: 19 slides (added maps, actions, predicted-vs-measured, why-faster, video).
 - Report text fix: hover 5.9 vs 2.7 s (matches fig11).
+
+## 2026-12-05 (evening): off-policy evaluation, algorithm comparison, 30-seed sweep
+- scripts/ope.py: kernel doubly-robust off-policy evaluation from the randomized exploration picks (uniform behaviour, checked by K-S tests). `validate` = synthetic check (DR bias <= 0.001); `exported` = the policies that ran on the arm (analysis/ope/).
+- scripts/compare_algorithms.py: 9 methods (fixed top grasp, BC, PPO, PPO+std, PPO+kNN, 3 argmax rules without RL, model-free CQL) x 5-fold scene-grouped CV x 10 seeds x {narrow, wide}; results in analysis/compare/results.csv.
+- Two bugs found and fixed in my own OPE code before any numbers were used: (1) float32 policy outputs landed ~1e-8 outside the box edge and were given zero weight (flattered PPO); (2) a first fix clipped actions into the box before the inside-check, so out-of-range actions were evaluated as if at the edge. Results of the buggy runs kept as results_buggy_*.csv for the record only.
+- scripts/sweep_offline.py --start: seeds 10-29 added, merged in analysis/sweep/results_30seeds.csv. Wide-range gap: PPO 0.084, disagreement lambda=10 reduces it by 0.004 (14/30 seeds), 20 members 0.021 (n.s.), kNN mu=4 by 0.089 (22/30, p=0.0001).
+- Findings: inside the data no learned method reliably beats a fixed top grasp (PPO +0.021, 7/10 seeds, p=0.19; BC and CQL lower); on the wide range PPO+kNN has gap -0.015 (99.6% of actions in data) vs argmax+kNN 0.033 (26%), lower in 10/10 seeds.
+- Report (main.tex) and deck sources updated with these; the report intro no longer says the problem was reduced "after instructor feedback" (the 277-pick check is the reason). Not yet rebuilt/published.

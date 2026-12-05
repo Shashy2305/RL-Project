@@ -446,8 +446,92 @@ def fig_predreal():
     save(fig, 'fig14_predicted_vs_measured')
 
 
+# ---- F15 algorithm comparison with off-policy evaluation ------------------------------------------
+def fig_algos():
+    d = pd.read_csv(f'{ROOT}/analysis/compare/results.csv')
+    NAME = {'const_top': 'fixed top grasp', 'bc': 'BC', 'cql': 'CQL (model-free)', 'argmax': 'argmax (model)', 'argmax_lcb': 'argmax, pessimistic',
+            'argmax_knn': 'argmax + data distance', 'ppo': 'PPO', 'ppo_std': 'PPO + disagreement', 'ppo_knn': 'PPO + data distance'}
+    COL = {'ppo': BLUE, 'ppo_std': BLUE, 'ppo_knn': BLUE, 'argmax': ORANGE, 'argmax_lcb': ORANGE, 'argmax_knn': ORANGE}
+    order = ['const_top', 'bc', 'cql', 'argmax', 'argmax_lcb', 'argmax_knn', 'ppo', 'ppo_std', 'ppo_knn']
+    ys = np.arange(len(order))[::-1]
+    rng = np.random.default_rng(0)
+
+    def ci(v):
+        b = [rng.choice(v, len(v)).mean() for _ in range(2000)]
+        return np.percentile(b, [2.5, 97.5])
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 3.1), sharey=True)
+    for ax, rname, col, xl, title in ((axes[0], 'narrow', 'DR', 'off-policy value, higher is better', '(a) Narrow range: value from logged outcomes'),
+                                      (axes[1], 'wide', 'gap', 'exploitation gap, lower is better', '(b) Wide range: how much the model is fooled')):
+        g = d[d['range'] == rname]
+        for y, m in zip(ys, order):
+            v = g[g.method == m][col].values
+            if not len(v):
+                continue
+            c = COL.get(m, GREY)
+            lo, hi = ci(v)
+            ax.plot([lo, hi], [y, y], color=c, lw=2.2, zorder=2)
+            ax.scatter(v, [y] * len(v), s=7, color=c, alpha=0.35, zorder=1)
+            ax.scatter([v.mean()], [y], s=34, color=c, edgecolor='white', linewidth=0.8, zorder=3)
+            lab = f'{v.mean():.3f}' if rname == 'narrow' else f'{v.mean():.3f}   {100 * g[g.method == m].in_box.mean():.0f}% in data'
+            ax.text(1.005 if rname == 'narrow' else 0.2, y, lab, va='center', fontsize=6.4)
+        ax.set_yticks(ys)
+        ax.set_yticklabels([NAME[m] for m in order], fontsize=7)
+        ax.set_xlabel(xl, fontsize=6.8)
+        ax.set_title(title, fontsize=7.6)
+        ax.grid(axis='y', visible=False)
+    axes[0].set_xlim(0.85, 1.06)
+    axes[1].set_xlim(-0.07, 0.34)
+    axes[0].axvline(d[(d['range'] == 'narrow') & (d.method == 'const_top')].DR.mean(), color=MUTED, lw=0.8, ls='--')
+    axes[1].axvline(0, color=MUTED, lw=0.8)
+    from matplotlib.lines import Line2D
+    fig.legend([Line2D([], [], marker='o', color=BLUE, lw=0), Line2D([], [], marker='o', color=ORANGE, lw=0), Line2D([], [], marker='o', color=GREY, lw=0)],
+               ['reinforcement learning (PPO)', 'model-based, no RL', 'other'], loc='lower center', ncol=3, frameon=False, fontsize=6.8)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(f'{OUT}/fig15_algorithms.png')
+    plt.close(fig)
+    print('wrote fig15_algorithms')
+
+
+# ---- F4 exploitation gap, 30 seeds ------------------------------------------------------------------
+def fig_gap():
+    from scipy import stats
+    d = pd.read_csv(f'{ROOT}/analysis/sweep/results_30seeds.csv')
+    n = d.seed.nunique()
+
+    def stat(g):
+        v = g.gap.values
+        return v.mean(), stats.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.7), sharey=True)
+    panels = (('std', 'Ensemble-disagreement penalty (strength $\\lambda$)', [('std', '8 members', ORANGE), ('std_big', '20 members', GREY)]),
+              ('knn', 'Data-distance penalty (strength $\\mu$)', [('knn', 'distance to logged data', BLUE)]))
+    bc = {r: d[(d['range'] == r) & (d.penalty == 'bc')].gap.mean() for r in ('narrow', 'wide')}
+    for ax, (_, title, curves) in zip(axes, panels):
+        for key, lab, col in curves:
+            for rname, ls, alpha in (('wide', '-', 1.0), ('narrow', '--', 0.55)):
+                g = d[(d['range'] == rname) & (d.penalty == key)]
+                xs = sorted(g.strength.unique())
+                ms = [stat(g[g.strength == x]) for x in xs]
+                pos = np.arange(len(xs))
+                ax.errorbar(pos, [m[0] for m in ms], yerr=[m[1] for m in ms], color=col, ls=ls, alpha=alpha, marker='o', ms=3.5, lw=1.4, capsize=2,
+                            label=f'{lab}, {rname} range')
+        ax.axhline(0, color=MUTED, lw=0.8)
+        ax.axhline(bc['wide'], color=GREY, lw=0.8, ls=':')
+        xs = sorted(d[d.penalty == curves[0][0]].strength.unique())
+        ax.set_xticks(np.arange(len(xs)))
+        ax.set_xticklabels([f'{x:g}' for x in xs])
+        ax.set_title(title, fontsize=7.6)
+        ax.set_ylim(-0.04, 0.215)
+        ax.legend(fontsize=6.0, frameon=False, loc='upper right', ncol=1)
+    axes[0].set_ylabel('exploitation gap (lower is better)')
+    fig.text(0.5, 0.005, f'mean and 95% interval over {n} seeds; dotted line = behavior cloning before PPO', ha='center', fontsize=6.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(f'{OUT}/fig4_exploitation_gap.png')
+    plt.close(fig)
+    print('wrote fig4_exploitation_gap')
+
+
 if __name__ == '__main__':
     import sys
-    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real', 'cycle', 'maps', 'actions', 'steps', 'timeline', 'predreal']
+    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real', 'cycle', 'maps', 'actions', 'steps', 'timeline', 'predreal', 'algos', 'gap']
     for w in which:
-        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real, 'cycle': fig_cycle, 'maps': fig_maps, 'actions': fig_actions, 'steps': fig_steps, 'timeline': fig_timeline, 'predreal': fig_predreal}[w]()
+        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real, 'cycle': fig_cycle, 'maps': fig_maps, 'actions': fig_actions, 'steps': fig_steps, 'timeline': fig_timeline, 'predreal': fig_predreal, 'algos': fig_algos, 'gap': fig_gap}[w]()

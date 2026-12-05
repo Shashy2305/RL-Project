@@ -28,8 +28,9 @@ Training a policy against a learned reward model invites the policy to exploit t
 We study this on a real Kinova Gen3 arm that picks cups and computer mice.
 About 1{,}000 logged pick attempts, 549 of them with randomized grasp parameters, train an ensemble of success predictors that serves as the reward model.
 We pose the task as one-step grasp selection (grasp method, grasp offset, hover height), clone a policy from successful grasps, and fine-tune it with PPO, with and without an uncertainty penalty.
-Over 10 seeds, PPO raises the model-judged success of behavior cloning from 0.89 to 0.91--0.96, but exploitation of the reward model appears only when the action range leaves the range covered by the data (gap $0.065\pm0.050$, against $0.012\pm0.021$ inside it).
-A penalty on distance to the logged data removes this gap; a penalty on ensemble disagreement barely reduces it, and a larger ensemble does not help, because the members extrapolate alike.
+Over 30 seeds, PPO raises the model-judged success of behavior cloning from 0.90 to 0.92--0.95, but exploitation of the reward model appears only when the action range leaves the range covered by the data (gap $0.084\pm0.037$, against $0.021\pm0.014$ inside it).
+A penalty on distance to the logged data removes this gap (30 seeds, $p<0.001$); a penalty on ensemble disagreement does not ($0.004\pm0.009$), and a larger ensemble does not help, because the members extrapolate alike.
+Because the randomized picks have a known sampling distribution, we also estimate every policy's value from the logged outcomes alone (off-policy evaluation, validated on synthetic data) and compare PPO with model-based argmax and a model-free conservative-Q method: none reliably beats a fixed top grasp inside the data, and policies that exploit the model have no logged support at all.
 On the real arm, 168 paired first-attempt picks across seven conditions show no measurable difference in success: the default controller already succeeds on 13 of 14 runs of 12 picks, so there was no gain in success to transfer.
 The learned policies do, however, speed the arm up: on cups a full pick-and-place cycle takes 47--54~s instead of 65~s (18--28\% faster, paired over 12 positions, with no loss of success) because they commit to a straight top grasp; on mice nothing changes.
 We report the negative transfer result, its explanation, the measured speed-up and the limits of our evaluation.
@@ -45,9 +46,9 @@ Learning from logged robot data is attractive because robot time is expensive, b
 
 Our lab's Kinova Gen3 arm picks objects with fixed rules and has logged every pick with its scene, the parameters used, the grip readings and the outcome. We ask the question that the logs make testable: \emph{do improvements that a learned success model predicts for a grasp policy actually show up on the real robot, and does an ensemble-uncertainty penalty make them more reliable?}
 
-The project began as a multi-step table-clearing problem trained in a learned simulator. Instructor feedback asked whether sequencing matters at all and whether the problem is too ambitious. We checked the logs: in 277 live top-grasp attempts, success was 91--92\% for cups and for mice and did not change with the number of other objects or with the position of the pick in a scene. We therefore reduced the task to one-step grasp selection, and compared four kinds of policy: the original rule-based controller, behavior cloning (BC)~\cite{pomerleau1988alvinn}, BC followed by PPO fine-tuning~\cite{schulman2017ppo}, and PPO with an uncertainty penalty.
+The project began as a multi-step table-clearing problem trained in a learned simulator. Before committing to it we checked whether sequencing matters at all: in 277 live top-grasp attempts, success was 91--92\% for cups and for mice and did not change with the number of other objects or with the position of the pick in a scene. With no sequential effect to learn, we reduced the task to one-step grasp selection (a contextual bandit, i.e.\ a one-step Markov decision process), and compared four kinds of policy: the original rule-based controller, behavior cloning (BC)~\cite{pomerleau1988alvinn}, BC followed by PPO fine-tuning~\cite{schulman2017ppo}, and PPO with an uncertainty penalty.
 
-\textbf{Contributions.} (i) A dataset-to-policy pipeline on a real arm, with a validated success label. (ii) A 10-seed study of reward-model exploitation, comparing two penalties and two ensemble sizes on two action ranges. (iii) A paired real-arm evaluation of seven policy conditions on two object types. (iv) An honest negative result, that predicted gains in success did not transfer, with its explanation. (v) A measured benefit: 18--28\% shorter pick-and-place cycles on cups, found by the pipeline from the data and verified on the arm.
+\textbf{Contributions.} (i) A dataset-to-policy pipeline on a real arm, with a validated success label. (ii) A 30-seed study of reward-model exploitation, comparing two penalties and two ensemble sizes on two action ranges. (iii) Off-policy evaluation of every policy from the randomized picks (known sampling probabilities), validated on synthetic data, and a comparison of PPO with model-based and model-free offline methods under scene-grouped cross-validation. (iv) A paired real-arm evaluation of seven policy conditions on two object types. (v) An honest negative result, that predicted gains in success did not transfer, with its explanation. (vi) A measured benefit: 18--28\% shorter pick-and-place cycles on cups, found by the pipeline from the data and verified on the arm.
 
 \begin{figure*}[!t]
 \centering
@@ -91,9 +92,12 @@ where $\sigma$ is the standard deviation across ensemble members, $d_k$ is the m
 \textbf{Exploitation gap.} The training scenes are split into two halves. The reward model is trained on one half and an independent \emph{judge} ensemble on the other. The gap is the predicted success of the policy under the reward model minus its predicted success under the judge, averaged over test-scene states. A gap near zero means the policy's predicted gain is not a feature of one model's errors.
 
 \subsection{Offline sweep and real-arm protocol}
-The sweep covers 10 seeds, the narrow and the wide range, the disagreement penalty ($\lambda\in\{0,1,3,10,30\}$, 8 and 20 members) and the kNN penalty ($\mu\in\{0.25,\dots,4\}$). Every seed redraws the scene split, the ensembles, BC and PPO.
+The sweep covers 30 seeds, the narrow and the wide range, the disagreement penalty ($\lambda\in\{0,1,3,10,30\}$, 8 and 20 members) and the kNN penalty ($\mu\in\{0.25,\dots,4\}$). Every seed redraws the scene split, the ensembles, BC and PPO.
 
 On the arm we test seven conditions: the default controller, BC, PPO, PPO with the disagreement penalty (all on the narrow range) and, on the wide range, PPO, PPO with the disagreement penalty and PPO with the kNN penalty. Each condition performs 12 scored cycles (pick, then place elsewhere) per object type, at the same 12 positions for every condition, mixing far, mid, near and $+y$ positions. The unit of measurement is the \emph{first-attempt} pick (success label as above). Each run verifies from the first pick record that the controller really ran the intended condition. Policies are exported to a small file evaluated by the controller, which clips every value to the hard limits, requires a typed confirmation and is off by default. A person is always at the arm with a hand on the emergency stop.
+
+\subsection{Off-policy evaluation and method comparison}
+The 549 randomized picks chose the method with probability 1/2 and the grasp offset and hover height uniformly in a box (Kolmogorov--Smirnov $p=0.54$ and $0.08$; 50.5\% top), so the sampling density of every logged action is known. For a deterministic policy $\pi$ we weight each logged pick by a Gaussian kernel around $\pi$'s action divided by this density (the method must match) and use the doubly robust estimate $\hat V=\frac1n\sum_i[\hat q(s_i,\pi(s_i))+w_i(r_i-\hat q(s_i,a_i))]$, with $\hat q$ the reward model. The estimate needs no trust in the reward model, but only where the policy acts inside the logged box. We validate it on synthetic data (Sec.~\ref{sec:ope}). We then compare nine methods with 5-fold cross-validation by scene, 10 seeds and both ranges, so that every pick is evaluated by a policy that never saw its scene: a fixed top grasp, BC, PPO and its two penalized variants, three model-based argmax rules with no RL (plain, pessimistic mean $-3$ std, and mean $-2\times$ data distance) and a model-free conservative Q-learning (CQL) baseline for the one-step problem.
 
 %--------------------------------------------------------------------
 \section{Results}
@@ -117,34 +121,48 @@ Fig.~\ref{fig:maps} shows what the model believes across the table: side grasps 
 \end{figure*}
 
 \subsection{Offline exploitation sweep}
-Over 10 seeds, every PPO variant raises the judge-predicted success above BC (0.892): to 0.92--0.94 on the wide range and 0.91--0.96 on the narrow range (Table~\ref{tab:sweep}). The exploitation gap, however, depends strongly on the action range. On the narrow range, which matches the data, the gap is small ($0.012\pm0.021$) and no penalty changes it. On the wide range it grows to $0.065\pm0.050$ for unpenalized PPO.
+Over 30 seeds, every PPO variant raises the judge-predicted success above BC (0.895): to 0.90--0.95 on the wide range and 0.92--0.95 on the narrow range (Table~\ref{tab:sweep}). The exploitation gap, however, depends strongly on the action range. On the narrow range, which matches the data, the gap is small ($0.021\pm0.014$) and no penalty changes it. On the wide range it grows to $0.084\pm0.037$ for unpenalized PPO.
 
-On the wide range, the penalties behave differently (Fig.~\ref{fig:gap}). The ensemble-disagreement penalty reduces the gap by only $0.010\pm0.015$ at $\lambda=10$ (6 of 10 seeds improve). A 20-member ensemble lowers the gap on its own, to 0.037, but adding the penalty changes nothing (0.037 at $\lambda=10$). The kNN penalty reduces it steadily with its strength, to $-0.001\pm0.028$ at $\mu=4$, a reduction of $0.066\pm0.053$ relative to unpenalized PPO (8 of 10 seeds improve). The explanation is visible in the ensemble itself: the standard deviation across members is about 0.11 on logged and random off-support actions, but only 0.02--0.04 at the actions PPO converges to. PPO moves to places where the members agree, so disagreement is low exactly where the model is wrong.
+On the wide range, the penalties behave differently (Fig.~\ref{fig:gap}). The ensemble-disagreement penalty reduces the gap by only $0.004\pm0.009$ at $\lambda=10$ (14 of 30 seeds improve, $p=0.53$). A 20-member ensemble lowers the gap on its own, to 0.063, but not significantly ($0.021\pm0.032$ below the 8-member PPO), and adding the penalty changes little (0.060 at $\lambda=10$). The kNN penalty reduces it steadily with its strength, to $-0.006\pm0.012$ at $\mu=4$, a reduction of $0.089\pm0.041$ relative to unpenalized PPO (22 of 30 seeds improve, Wilcoxon $p=0.0001$). The explanation is visible in the ensemble itself: the standard deviation across members is about 0.11 on logged and random off-support actions, but only 0.02--0.04 at the actions PPO converges to. PPO moves to places where the members agree, so disagreement is low exactly where the model is wrong.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.78\textwidth]{fig4_exploitation_gap.png}
-\caption{Exploitation gap (reward-model prediction minus independent judge) against penalty strength; mean and 95\% interval over 10 seeds. Dashed: BC. The gap appears only on the wide range (bottom); there the data-distance penalty closes it and the ensemble-disagreement penalty barely does.}
+\caption{Exploitation gap (reward-model prediction minus independent judge) against penalty strength; mean and 95\% interval over 30 seeds. Dashed: BC. The gap appears only on the wide range (bottom); there the data-distance penalty closes it and the ensemble-disagreement penalty barely does.}
 \label{fig:gap}
 \end{figure*}
 
 \begin{table}[!t]
 \centering
-\caption{Wide action range, 10 seeds (mean, 95\% interval of the gap).}
+\caption{Wide action range, 30 seeds (mean, 95\% interval of the gap).}
 \label{tab:sweep}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Policy & Judge success & Gap \\
 \midrule
-BC (no PPO)                       & 0.892 & $-0.028\pm0.028$ \\
-PPO, no penalty                   & 0.918 & $0.065\pm0.050$ \\
-PPO, disagreement ($\lambda{=}10$) & 0.928 & $0.055\pm0.046$ \\
-PPO, 20 members ($\lambda{=}10$)   & 0.943 & $0.037\pm0.027$ \\
-PPO, kNN ($\mu{=}1$)               & 0.941 & $0.012\pm0.024$ \\
-PPO, kNN ($\mu{=}4$)               & 0.938 & $-0.001\pm0.028$ \\
+BC (no PPO)                       & 0.895 & $-0.028\pm0.014$ \\
+PPO, no penalty                   & 0.901 & $0.084\pm0.037$ \\
+PPO, disagreement ($\lambda{=}10$) & 0.904 & $0.079\pm0.034$ \\
+PPO, 20 members ($\lambda{=}10$)   & 0.920 & $0.060\pm0.033$ \\
+PPO, kNN ($\mu{=}1$)               & 0.945 & $0.007\pm0.011$ \\
+PPO, kNN ($\mu{=}4$)               & 0.943 & $-0.006\pm0.012$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Off-policy evaluation and method comparison}\label{sec:ope}
+\emph{Validation.} Treating the fitted reward model as the true success probability, we drew fresh uniformly random picks and estimated the value of three fixed policies 200 times per sample size. At $n=549$ the doubly robust estimate has bias $\le0.001$ (root-mean-square error 0.02), the self-normalized kernel estimate bias $\le0.014$, while the model's own prediction is off by $-0.15$ when the model is made wrong by that amount. The logged outcomes therefore give a reward-model-free check of a policy's value.
+
+\emph{Policies that ran on the arm.} On the 115 held-out exploration picks (effective sample size 9--30), the estimates are imprecise: BC 0.91 [0.73, 1.03], PPO 0.92 [0.89, 0.96], PPO with disagreement 0.91 [0.85, 0.96] (intervals over scenes, not clipped to 1). The two wide-range policies without the data-distance penalty have \emph{no logged support}: none of their 115 actions lies in the logged box, the effective sample size is zero, and the estimate falls back to the reward model. Off-policy evaluation cannot verify exactly the policies that exploit the model.
+
+\emph{Method comparison} (Fig.~\ref{fig:algos}). Inside the logged range, no learned method reliably beats a fixed top grasp (0.928): PPO reaches 0.949 ($+0.021$, 7 of 10 seeds, $p=0.19$), model-based argmax 0.938, and BC and CQL fall below it (0.912 and 0.899; CQL is lower in 10 of 10 seeds). On the wide range, plain PPO, argmax and pessimistic argmax all exploit the model (gap 0.080--0.084, 1--3\% of actions inside the data). Pessimism does not help, as with the disagreement penalty. The data-distance penalty works with or without RL, but PPO plus it is better than argmax plus it: gap $-0.015$ with 99.6\% of actions inside the data against 0.033 with 26\% (lower in 10 of 10 seeds, $p=0.002$; judge 0.946 against 0.923). Starting from the cloned policy and taking policy-gradient steps keeps the policy near the data; we did not isolate why.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig15_algorithms.png}
+\caption{Nine methods under 5-fold scene-grouped cross-validation, 10 seeds. (a) Narrow range: off-policy value from logged outcomes (dashed: fixed top grasp). (b) Wide range: exploitation gap and share of actions inside the logged data. Dots are seeds; bars are 95\% bootstrap intervals of the mean.}
+\label{fig:algos}
+\end{figure*}
 
 Fig.~\ref{fig:actions} shows where the policies act: plain PPO runs to the corner of the allowed range (and outside the data on the wide range), while the data-distance penalty keeps it inside the data.
 
@@ -260,9 +278,9 @@ To test the transfer where the default might fail, we designed a cup test in the
 
 %--------------------------------------------------------------------
 \section{Code Status and Resources Used}
-\textbf{Code.} The project code is at \url{https://github.com/Shashy2305/RL-Project}: dataset builder, ensembles, BC and PPO, the 10-seed sweep, plotting, and the evaluation runners and analysis. The arm-side policy mode lives in the lab's private ROS~2 package (off by default, typed confirmation, all values clipped to the plan-checked limits). Raw logs and rosbags stay on the lab machine and are not in the repository.
+\textbf{Code.} The project code is at \url{https://github.com/Shashy2305/RL-Project}: dataset builder, ensembles, BC and PPO, the 30-seed sweep, off-policy evaluation and method comparison, plotting, and the evaluation runners and analysis. The arm-side policy mode lives in the lab's private ROS~2 package (off by default, typed confirmation, all values clipped to the plan-checked limits). Raw logs and rosbags stay on the lab machine and are not in the repository.
 
-\textbf{Working.} Data building with validated labels; reward-model training; BC and PPO with both penalties; the 10-seed sweep and figures; export of a policy to a file evaluated by the arm controller; paired real-arm evaluation with verification of the running condition; a CHANGELOG that records every decision and correction.
+\textbf{Working.} Data building with validated labels; reward-model training; BC and PPO with both penalties; the 30-seed sweep, off-policy evaluation, the method comparison and figures; export of a policy to a file evaluated by the arm controller; paired real-arm evaluation with verification of the running condition; a CHANGELOG that records every decision and correction.
 
 \textbf{Issues and known bugs.} (i) The controller's place check intermittently refuses when the carried object is re-detected under a new identifier (about 1 place in 9 in the side-zone runs); we did not change the controller. (ii) Different cameras can see the same object in different colours, producing duplicate or mislabelled detections that can trigger clearance refusals; a runtime white-balance fix on one camera resets whenever the cameras restart. (iii) The command-line tool used to set parameters is intermittently slow or fails (``node not found''), so each value was read back before every run. (iv) One seed per policy on the arm, and 12 picks per condition. (v) The BC demonstrations come from random choices, not an expert. (vi) The side-zone and clutter stress tests are unfinished.
 
@@ -270,15 +288,15 @@ To test the transfer where the default might fail, we designed a cup test in the
 
 %--------------------------------------------------------------------
 \section{Conclusion}
-We asked whether improvements predicted by a learned reward model transfer to the real robot. In the model, PPO beats BC and exploits the model only when the action range leaves the logged data; a data-distance penalty prevents this, whereas an ensemble-disagreement penalty and a larger ensemble do not, because the members extrapolate alike. On the real arm no policy measurably beat the rule-based controller, and none was measurably worse: the baseline was already at the ceiling and the arm is insensitive to the exploited parameters. The learned policies make a pick-and-place cycle on cups 18--28\% shorter at no cost in success. The study therefore supports a cautious conclusion: reward-model gains should be validated on the robot in conditions where the baseline can fail, and out-of-distribution penalties should measure distance to the data and not only disagreement.
+We asked whether improvements predicted by a learned reward model transfer to the real robot. In the model, PPO beats BC and exploits the model only when the action range leaves the logged data; a data-distance penalty prevents this, whereas an ensemble-disagreement penalty, pessimism and a larger ensemble do not, because the members extrapolate alike. Estimating policy value from the randomized logs, inside the logged range no learned method reliably beats a fixed top grasp, and the policies that exploit the model have no logged support to be checked at all. On the real arm no policy measurably beat the rule-based controller, and none was measurably worse: the baseline was already at the ceiling and the arm is insensitive to the exploited parameters. The learned policies make a pick-and-place cycle on cups 18--28\% shorter at no cost in success. The study therefore supports a cautious conclusion: reward-model gains should be validated on the robot in conditions where the baseline can fail, and out-of-distribution penalties should measure distance to the data and not only disagreement.
 
 \textbf{What the project delivered.} Beyond the research question, the work gave the lab: (i) a measured speed-up, 18--28\% shorter pick-and-place cycles on cups; (ii) a validated, labelled dataset and a logging schema (scene, parameters, grip readings, policy identifier) that makes any future policy evaluable on the arm; (iii) a safe policy-evaluation mode, off by default, with a typed confirmation, values clipped to plan-checked limits and the running condition verified from the log, together with paired evaluation tools that can be reused; (iv) 168 paired picks showing that the rule-based controller succeeds on almost every pick of a clear table, a baseline that any future change must beat; and (v) two concrete defects for the lab to fix, the place check that mistakes the carried object for a neighbour and the duplicate detections caused by camera colour differences.
 
 \section{Future Directions}
-(1) Finish the side-zone and cluttered tests once the place check recognizes the held object, or by a protocol that avoids the carry. (2) Enlarge the action space with parameters that matter on the arm (approach direction, stand-off distance, wrist yaw), since grasp height and hover height barely change success. (3) Test more seeds and more picks per condition on the arm. (4) Collect expert or targeted demonstrations for cloning. (5) Condition the policy on camera images, and revisit multi-step planning if a sequential effect is found.
+(1) Finish the side-zone and cluttered tests once the place check recognizes the held object, or by a protocol that avoids the carry. (2) Enlarge the action space with parameters that matter on the arm (approach direction, stand-off distance, wrist yaw), since grasp height and hover height barely change success. (3) Test more picks per condition and more seeds on the arm, and extend off-policy evaluation to policies with logged support in a wider action range. (4) Collect expert or targeted demonstrations for cloning. (5) Condition the policy on camera images, and revisit multi-step planning if a sequential effect is found.
 
 \section*{Acknowledgment}
-The author thanks the course instructor for feedback that reshaped the project, and the lab for access to the arm and its logs.
+The author thanks the course instructor for feedback on the problem formulation, and the lab for access to the arm and its logs.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

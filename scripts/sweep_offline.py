@@ -80,11 +80,12 @@ def main():
     ap.add_argument('--procs', type=int, default=8)
     ap.add_argument('--seeds', type=int, default=10)
     ap.add_argument('--steps', type=int, default=60_000)
+    ap.add_argument('--start', type=int, default=0, help='first seed (seeds start..seeds-1); output goes to results_s<start>.csv when start>0')
     ap.add_argument('--smoke', action='store_true')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    out = f'{OUT}/results{"_smoke" if a.smoke else ""}.csv'
-    jobs = [(s, r, 2000 if a.smoke else a.steps, a.smoke) for s in range(1 if a.smoke else a.seeds) for r in (['narrow'] if a.smoke else RANGES)]
+    out = f'{OUT}/results{"_smoke" if a.smoke else ("_s%d" % a.start if a.start else "")}.csv'
+    jobs = [(s, r, 2000 if a.smoke else a.steps, a.smoke) for s in range(a.start, 1 if a.smoke else a.seeds) for r in (['narrow'] if a.smoke else RANGES)]
     rows = []
     with Pool(a.procs) as pool:
         for i, res in enumerate(pool.imap_unordered(task, jobs), 1):
