@@ -484,3 +484,10 @@
 - Caveat recorded in the report: the speed-up was not a training objective (reward = success only), it comes from choosing straight top grasps; a hand-written "always top for cups" rule would match it; the cause inside the default's slower steps (finger turn 9.4 vs 2.4 s, hover 5.4 vs 2.3 s on top-grasp picks) is not isolated.
 - Report (report/overleaf/main.tex): abstract and contributions now state the speed benefit; new Speed subsection with Fig. 8 and Table III; "What the project delivered" paragraph in the Conclusion (speed-up, validated dataset and schema, safe evaluation mode, baseline, two defects found). Local syntax check with a stand-in two-column class: 8 pages, no undefined references.
 - Slide deck rebuilt on the user's template (UC Riverside blue/gold background image, logos, dark rounded cards, gold badges and tags), 14 slides including "What the project delivered"; narration in the speaker notes.
+
+## 2026-12-05 (later): title, video, more figures
+- Title changed to the proposal's: "Uncertainty-Aware Policy Learning from Real Robot Grasps" (subtitle "Does a predicted gain transfer to the robot?") in deck and report.
+- New figures (scripts/make_figures.py): fig9 model maps, fig10 policy actions, fig11 step breakdown, fig13 data timeline, fig14 predicted vs measured. Report now includes fig9/10/11/14 and a filmstrip of one real pick.
+- scripts/make_video.py: 16 s time-lapse (report/media/pick_timelapse.mp4) from the 2026-11-03 run19 camera frames.
+- Deck: 19 slides (added maps, actions, predicted-vs-measured, why-faster, video).
+- Report text fix: hover 5.9 vs 2.7 s (matches fig11).

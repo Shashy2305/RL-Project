@@ -13,8 +13,8 @@
 
 \begin{document}
 
-\title{Does a Predicted Gain Transfer to the Robot?\\
-Uncertainty-Aware Grasp Selection from Real Robot Logs}
+\title{Uncertainty-Aware Policy Learning from Real Robot Grasps:\\
+Does a Predicted Gain Transfer to the Robot?}
 
 \author{\IEEEauthorblockN{Shashwat Shah}
 \IEEEauthorblockA{University of California, Riverside\\
@@ -107,6 +107,15 @@ On the 153 held-out picks the ensemble reaches an AUC of 0.947 and a Brier score
 \label{fig:model}
 \end{figure*}
 
+Fig.~\ref{fig:maps} shows what the model believes across the table: side grasps are predicted to fail near the coffee machine, and the ensemble members disagree where there are no logged picks.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig9_model_maps.png}
+\caption{Reward-model predictions over the table for a cup: predicted success for top (a) and side (b) grasps, and ensemble disagreement (c, d). Dots are logged cup picks.}
+\label{fig:maps}
+\end{figure*}
+
 \subsection{Offline exploitation sweep}
 Over 10 seeds, every PPO variant raises the judge-predicted success above BC (0.892): to 0.92--0.94 on the wide range and 0.91--0.96 on the narrow range (Table~\ref{tab:sweep}). The exploitation gap, however, depends strongly on the action range. On the narrow range, which matches the data, the gap is small ($0.012\pm0.021$) and no penalty changes it. On the wide range it grows to $0.065\pm0.050$ for unpenalized PPO.
 
@@ -136,6 +145,15 @@ PPO, kNN ($\mu{=}4$)               & 0.938 & $-0.001\pm0.028$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Fig.~\ref{fig:actions} shows where the policies act: plain PPO runs to the corner of the allowed range (and outside the data on the wide range), while the data-distance penalty keeps it inside the data.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig10_policy_actions.png}
+\caption{Actions chosen by each policy for the 153 held-out states, against the range covered by the logged data (blue) and the checked limits (dashed).}
+\label{fig:actions}
+\end{figure*}
 
 \subsection{Real-arm evaluation}
 Table~\ref{tab:real} and Fig.~\ref{fig:real} summarize the 168 scored first-attempt picks (7 conditions, 2 objects, 12 picks each). Thirteen of the 14 runs succeeded on all 12 picks (95\% Wilson interval 0.76--1.00). The exception is mice with the wide PPO and the disagreement penalty, 10 of 12 (0.55--0.95); one failure was a perception refusal (stale detections of a second object beside the mouse) and the other a grip slip at the far edge of the table. Paired against the default controller at identical positions, the difference is not significant (sign test $p=0.50$). The models were, if anything, pessimistic: the judge predicted 0.92--0.96 for policies that succeeded on every pick. Neither the predicted gain over BC (about +0.03 to +0.06) nor the predicted exploitation (a gap of 0.065 for the unpenalized wide policy) could show up, because with 12 picks per condition only differences of roughly 10--15 points are detectable.
@@ -176,16 +194,32 @@ Wide PPO + data distance   & 12 & 14.2 & 12 & 18.1 \\
 \end{tabular}
 \end{table}
 
+Fig.~\ref{fig:pred} compares the model's prediction with the measured success. Measured success was 1.00 in 13 of 14 conditions (the exception: wide PPO with the disagreement penalty on mice, 0.83), while the model predicted 0.72--1.00; it was pessimistic rather than wrong in direction.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig14_predicted_vs_measured.png}
+\caption{Model prediction (open circles) against measured first-attempt success (filled) for each condition.}
+\label{fig:pred}
+\end{figure*}
+
 \subsection{Speed}
 The one measurable benefit on the arm is time (Fig.~\ref{fig:time}, Fig.~\ref{fig:cycle}, Table~\ref{tab:cycle}). On cups the default controller needs 29.9~s per pick and 65.2~s for the full pick-and-place cycle; the six learned policies need 14--21~s per pick and 47--54~s per cycle, a saving of 12--18~s (18--28\%) per cycle with unchanged success (12/12). Every condition visits the same 12 positions, so we compare paired. The saving is positive at 9 to 12 of the 12 positions, the 95\% bootstrap interval of the mean saving excludes zero for all six policies, and five of the six remain significant after a Bonferroni correction over six comparisons (Wilcoxon signed-rank, $p\le0.005$); wide-range PPO has $p=0.021$.
 
-On mice there is no speed difference: the default cycle takes 54.9~s against 47--59~s for the policies, and only wide PPO with the data-distance penalty has an interval that excludes zero (3.6~s, $[0.1,7.4]$, Wilcoxon $p=0.09$). On top-grasp cup picks alone the default takes 27.6~s against 17.0~s, mainly in the step that turns the fingers (9.4 against 2.4~s) and in the hover (5.4 against 2.3~s); we did not isolate the cause. The policies chose a straight top grasp on all picks but one, whereas the default used a side grasp on 3 of its 12 cup picks. The speed-up was not a training objective, since the reward was success only; it is a side effect of the data, where successful picks are mostly top grasps. A hand-written rule ``always grasp cups from the top'' would be as fast, so the claim is not that learning is required, but that the pipeline found this from data without being told.
+On mice there is no speed difference: the default cycle takes 54.9~s against 47--59~s for the policies, and only wide PPO with the data-distance penalty has an interval that excludes zero (3.6~s, $[0.1,7.4]$, Wilcoxon $p=0.09$). On top-grasp cup picks alone the default takes 27.6~s against 17.0~s, mainly in the step that turns the fingers (9.4 against 2.4~s) and in the hover (5.9 against 2.7~s, Fig.~\ref{fig:steps}); we did not isolate the cause. The policies chose a straight top grasp on all picks but one, whereas the default used a side grasp on 3 of its 12 cup picks. The speed-up was not a training objective, since the reward was success only; it is a side effect of the data, where successful picks are mostly top grasps. A hand-written rule ``always grasp cups from the top'' would be as fast, so the claim is not that learning is required, but that the pipeline found this from data without being told.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.93\textwidth]{fig8_cycle_time_cups.png}
 \caption{Cups: full pick-and-place cycle time (a) and the paired saving against the default controller at the same 12 positions, with 95\% bootstrap intervals (b).}
 \label{fig:cycle}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig11_step_breakdown.png}
+\caption{Mean seconds per top-grasp cup pick by phase for four conditions.}
+\label{fig:steps}
 \end{figure*}
 
 \begin{table}[!t]
@@ -208,7 +242,14 @@ Wide PPO + data distance  & 47.1 & 18.1 [13.0, 24.0] & 12/12 & $<$0.001 \\
 \end{table}
 
 \subsection{Stress tests that could not be completed}
-To test the transfer where the default might fail, we designed a cup test in the region where the model predicts the largest advantage of top over side grasps (side success 0.23--0.53 against 0.87--0.96), and a cluttered test with a neighbour at 6--16~cm. The side-zone test was started four times with the default controller and stopped each time by the same event: the controller's place check refused a place because the carried cup itself was detected above the target and, as the detector renames the object between cycles, was not recognized as the held cup (4 refusals in 37 cycles; all 37 picks themselves succeeded). In the last attempt, the default used a top grasp on all four picks that fell in the predicted weak box (all succeeded), so its own feasibility check already avoids the weakness the model predicts. The clutter test was designed but not run: we judged that it was unlikely to separate the conditions, since the controller's clearance checks dominate. Fig.~\ref{fig:photos} shows the real setup.
+To test the transfer where the default might fail, we designed a cup test in the region where the model predicts the largest advantage of top over side grasps (side success 0.23--0.53 against 0.87--0.96), and a cluttered test with a neighbour at 6--16~cm. The side-zone test was started four times with the default controller and stopped each time by the same event: the controller's place check refused a place because the carried cup itself was detected above the target and, as the detector renames the object between cycles, was not recognized as the held cup (4 refusals in 37 cycles; all 37 picks themselves succeeded). In the last attempt, the default used a top grasp on all four picks that fell in the predicted weak box (all succeeded), so its own feasibility check already avoids the weakness the model predicts. The clutter test was designed but not run: we judged that it was unlikely to separate the conditions, since the controller's clearance checks dominate. Fig.~\ref{fig:photos} shows the real setup and Fig.~\ref{fig:filmstrip} one complete pick-and-place.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{pick_filmstrip.png}
+\caption{One real pick-and-place from the lab cameras (workspace camera and wrist camera), 3 November 2026: reach, grasp, lift, carry, release. A time-lapse video is part of the presentation.}
+\label{fig:filmstrip}
+\end{figure*}
 
 \begin{figure*}[!t]
 \centering

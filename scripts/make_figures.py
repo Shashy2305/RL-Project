@@ -255,8 +255,199 @@ def fig_cycle():
     print('wrote fig8_cycle_time_cups')
 
 
+# ---- F9 what the reward model believes across the table -----------------------------------------
+def fig_maps():
+    import math
+    ck = torch.load(f'{ROOT}/models/ensemble.pt', weights_only=False)
+    nets = []
+    for sd in ck['nets']:
+        n = te.make_net(len(ck['feats']))
+        n.load_state_dict(sd)
+        nets.append(n)
+    d = te.load()
+    objz = float(d[d.is_mouse == 0].obj_z.median())
+    xs, ys = np.linspace(0.18, 0.54, 37), np.linspace(-0.42, 0.42, 43)
+    M = (0.485, 0.305)
+
+    def field(top):
+        P, S = np.zeros((len(xs), len(ys))), np.zeros((len(xs), len(ys)))
+        rows = [[0.0, x, y, objz, 1.0, 0.3, min(math.hypot(x - M[0], y - M[1]), 1.0), 1.0 if top else 0.0, 0.0, 0.12] for x in xs for y in ys]
+        Xt = torch.tensor((np.array(rows) - ck['mu']) / ck['sd'], dtype=torch.float32)
+        with torch.no_grad():
+            p = torch.stack([torch.sigmoid(n(Xt)).squeeze(1) for n in nets]).numpy()
+        return p.mean(0).reshape(len(xs), len(ys)), p.std(0).reshape(len(xs), len(ys))
+    (Pt, St), (Ps, Ss) = field(True), field(False)
+    cups = d[d.is_mouse == 0]
+    fig, axes = plt.subplots(2, 2, figsize=(W2, 5.2), sharex=True, sharey=True)
+    for ax, Z, title, cmap, vmax in ((axes[0][0], Pt, '(a) Predicted success, top grasp', 'Blues', 1.0), (axes[0][1], Ps, '(b) Predicted success, side grasp', 'Blues', 1.0),
+                                     (axes[1][0], St, '(c) Ensemble disagreement, top grasp', 'Oranges', 0.4), (axes[1][1], Ss, '(d) Ensemble disagreement, side grasp', 'Oranges', 0.4)):
+        im = ax.pcolormesh(ys, xs, Z, cmap=cmap, vmin=0, vmax=vmax, shading='auto')
+        ax.scatter(cups.y, cups.x, s=4, c='#14213D', alpha=0.35, linewidths=0, label='logged cup picks')
+        ax.plot([M[1]], [M[0]], marker='s', ms=8, color='#9a9a96', mec='#14213D')
+        ax.set_title(title, fontsize=8)
+        ax.invert_xaxis()
+        ax.grid(False)
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.02).ax.tick_params(labelsize=6)
+    axes[0][0].legend(fontsize=6.5, frameon=True, facecolor='white', framealpha=0.9, loc='lower left')
+    for ax in axes[1]:
+        ax.set_xlabel('y (m, robot frame)')
+    for ax in axes[:, 0]:
+        ax.set_ylabel('x (m, away from robot)')
+    fig.text(0.5, 0.005, 'grey square = coffee machine; dots = logged cup picks. Where there are no dots, the model has no data and its members disagree.', ha='center', fontsize=6.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.02, 1, 1))
+    fig.savefig(f'{OUT}/fig9_model_maps.png')
+    plt.close(fig)
+    print('wrote fig9_model_maps')
+
+
+# ---- F10 where each policy acts, relative to the logged data --------------------------------------
+def fig_actions():
+    import sys
+    sys.path.insert(0, '/mnt/ros_workspace/Shashproject/src/thesis_robot')
+    from thesis_robot import policy_runner as pr
+    d = te.load()
+    test = d[d.pool == 'test_pool']
+
+    def decide_all(fname):
+        pol = pr.Policy.load(f'{ROOT}/models/exported/{fname}.json')
+        pts = []
+        for r in test.itertuples():
+            nb = [{'label': 'cup', 'dist_m': float(r.nearest_other_m) + 0.05 * i, 'bearing_deg': 0} for i in range(int(r.n_other))]
+            if r.machine_m < 1.0:
+                nb.append({'label': 'coffee machine', 'dist_m': float(r.machine_m), 'bearing_deg': 0})
+            dec = pol.decide('mouse' if r.is_mouse else 'cup', r.x, r.y, r.obj_z, nb)
+            if dec:
+                pts.append((dec['grasp_z_offset'], dec['hover_above_m']))
+        return pts
+    sets = {'BC': ('bc_v2_seed0', GREY), 'PPO (narrow)': ('ppo_lam0_v2_seed0', BLUE), 'wide PPO': ('wide_ppo_lam0_seed0', ORANGE),
+            'wide PPO + data distance': ('wide_ppo_knn_seed0', AQUA)}
+    logged = d[(d['mode'] == 'exploration')]
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 3.9), sharey=True)
+    for ax, names, title in ((axes[0], ['BC', 'PPO (narrow)'], '(a) Policies trained on the narrow range'), (axes[1], ['wide PPO', 'wide PPO + data distance'], '(b) Policies trained on the wide range')):
+        ax.add_patch(plt.Rectangle((-0.015, 0.08), 0.03, 0.08, fc='#E3EEFB', ec=BLUE, lw=1.0, label='range covered by the logged data'))
+        ax.add_patch(plt.Rectangle((-0.03, 0.04), 0.06, 0.16, fc='none', ec=MUTED, lw=1.0, ls='--', label='full checked limits'))
+        ax.scatter(logged.g_off, logged.h_above, s=5, c='#9a9a96', alpha=0.35, linewidths=0, label='logged exploration picks', zorder=2)
+        for nm in names:
+            f, col = sets[nm]
+            pts = decide_all(f)
+            arr = np.round(np.array(pts), 3)
+            u, cnt = np.unique(arr, axis=0, return_counts=True)
+            ax.scatter(u[:, 0], u[:, 1], s=14 + 5 * cnt, c=col, alpha=0.85, edgecolor='white', linewidth=0.6, label=nm, zorder=3)
+        ax.set_xlabel('grasp-height offset (m)')
+        ax.set_title(title, fontsize=8)
+        ax.set_xlim(-0.036, 0.036)
+        ax.set_ylim(0.03, 0.21)
+        ax.legend(fontsize=6.4, frameon=False, loc='upper center', bbox_to_anchor=(0.5, -0.20), ncol=2)
+    axes[0].set_ylabel('hover height above the object (m)')
+    fig.text(0.5, 0.005, 'each coloured dot = an action chosen for the 153 held-out states (bigger = more states with the same action)', ha='center', fontsize=6.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(f'{OUT}/fig10_policy_actions.png')
+    plt.close(fig)
+    print('wrote fig10_policy_actions')
+
+
+# ---- F11 where the time goes in a top-grasp cup pick -----------------------------------------------
+def fig_steps():
+    import json, os, glob
+    import collections
+    rows = []
+    for f in sorted(glob.glob(os.path.expanduser('~/.ros/outcomes/outcomes-2026-1*.jsonl'))):
+        rows += [json.loads(l) for l in open(f) if l.strip()]
+    picks = [r for r in rows if r.get('kind') == 'pick' and r.get('live')]
+    GROUPS = [('Hover and approach', ('open gripper', 'raise', 'hover'), BLUE), ('Turn the fingers', ('turn the fingers away from any handle',), ORANGE),
+              ('Centre, choose, descend', ('centre on the object (wrist camera)', 'choose how to grasp it', 'check the open fingers are clear of its neighbours', 'record the grasp direction', 'descend'), AQUA),
+              ('Close, lift, verify', ('close gripper', 'check the grip', 'lift 3 cm', 'check the grip (3 cm up)', 'lift', 'check it is still held'), GREY)]
+    CONDS = [('default', 'default heuristic'), ('bc', 'BC'), ('ppo_lam3', 'PPO + disagreement'), ('wide_ppo_knn', 'wide PPO + data distance')]
+    data = {}
+    for c, _ in CONDS:
+        cyc = [x for x in map(json.loads, open(f'{ROOT}/analysis/eval/progress_cup_{c}_r1.jsonl')) if x['scored']]
+        acc, n = collections.defaultdict(list), 0
+        for i, cy in enumerate(cyc):
+            end = cyc[i + 1]['ts'] if i + 1 < len(cyc) else cy['ts'] + 300
+            w = [p for p in picks if cy['ts'] - 0.5 <= float(p['ts']) < end and p.get('label') == 'cup']
+            if not w or w[0].get('method') != 'top':
+                continue
+            n += 1
+            for k, v in (w[0].get('steps') or {}).items():
+                for gi, (_, names, _) in enumerate(GROUPS):
+                    if k in names:
+                        acc[gi].append((n, v))
+                        break
+        data[c] = ([sum(v for _, v in acc[gi]) / n for gi in range(len(GROUPS))], n)
+    fig, ax = plt.subplots(figsize=(W2, 2.9))
+    ys = np.arange(len(CONDS))[::-1]
+    for y, (c, lab) in zip(ys, CONDS):
+        vals, n = data[c]
+        left = 0
+        for gi, ((gname, _, col), v) in enumerate(zip(GROUPS, vals)):
+            ax.barh(y, v, left=left, color=col, height=0.62, edgecolor='white', linewidth=1.2, label=gname if y == ys[0] else None)
+            if v >= 1.8:
+                ax.text(left + v / 2, y, f'{v:.1f}', ha='center', va='center', fontsize=7, color='white' if col != GREY else INK)
+            left += v
+        ax.text(left + 0.5, y, f'{left:.1f} s  (n={n} top-grasp picks)', va='center', fontsize=7)
+    ax.set_yticks(ys)
+    ax.set_yticklabels([lab for _, lab in CONDS], fontsize=7.5)
+    ax.set_xlim(0, 38)
+    ax.set_xlabel('mean seconds per pick, by phase (cups, top-grasp picks only)')
+    ax.grid(axis='y', visible=False)
+    ax.legend(fontsize=6.8, frameon=False, ncol=4, loc='upper center', bbox_to_anchor=(0.5, 1.16))
+    fig.tight_layout()
+    fig.savefig(f'{OUT}/fig11_step_breakdown.png')
+    plt.close(fig)
+    print('wrote fig11_step_breakdown')
+
+
+# ---- F13 the data over time ---------------------------------------------------------------------------
+def fig_timeline():
+    d = pd.read_csv(f'{ROOT}/analysis/dataset/picks_v1.csv')
+    d['day'] = pd.to_datetime(d.iso).dt.strftime('%m-%d')
+    g = d.groupby(['day', 'mode']).size().unstack(fill_value=0)
+    fig, ax = plt.subplots(figsize=(W2, 2.6))
+    x = np.arange(len(g))
+    b1 = ax.bar(x, g.get('default', 0), color=GREY, width=0.7, label='default controller')
+    b2 = ax.bar(x, g.get('exploration', 0), bottom=g.get('default', 0), color=BLUE, width=0.7, label='randomized-parameter exploration')
+    for xi, (a, b) in enumerate(zip(g.get('default', 0), g.get('exploration', 0))):
+        ax.text(xi, a + b + 6, str(a + b), ha='center', fontsize=6.8)
+    ax.set_xticks(x)
+    ax.set_xticklabels(g.index, rotation=0, fontsize=6.5)
+    ax.set_xlabel('day (November 2026)')
+    ax.set_ylabel('live picks per day')
+    ax.set_title(f'The data: {len(d)} live cup and mouse picks (grip-verified outcomes)', fontsize=8)
+    ax.legend(fontsize=7, frameon=False, loc='upper right')
+    fig.text(0.5, 0.005, 'about 240 older live picks (Oct 8 to Nov 5) exist but lack the decision-time fields and are not used for modelling', ha='center', fontsize=6.3, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(f'{OUT}/fig13_data_timeline.png')
+    plt.close(fig)
+    print('wrote fig13_data_timeline')
+
+
+# ---- F14 predicted versus measured success ------------------------------------------------------------
+def fig_predreal():
+    r = pd.read_csv(f'{ROOT}/analysis/eval/report_round1_picks.csv')
+    LONG = {'default': 'default heuristic', 'bc': 'BC', 'ppo_lam0': 'PPO', 'ppo_lam3': 'PPO + disagreement', 'wide_ppo_lam0': 'wide PPO',
+            'wide_ppo_lam3': 'wide PPO + disagreement', 'wide_ppo_knn': 'wide PPO + data distance'}
+    ys = np.arange(len(ORDER))[::-1]
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9), sharey=True, sharex=True)
+    for ax, lab, title, col in zip(axes, ('cup', 'mouse'), ('Cups', 'Mice'), (BLUE, AQUA)):
+        for y, c in zip(ys, ORDER):
+            s_ = r[(r.label == lab) & (r.condition == c)]
+            pred, meas = s_.pred.mean(), s_.ok.mean()
+            ax.plot([pred, meas], [y, y], color=GREY, lw=1.6, zorder=1)
+            ax.scatter([pred], [y], s=30, facecolor='white', edgecolor=MUTED, linewidth=1.2, zorder=2)
+            ax.scatter([meas], [y], s=34, color=col, edgecolor='white', linewidth=0.8, zorder=3)
+            ax.text(1.012, y, f'{pred:.2f} → {meas:.2f}', va='center', fontsize=6.6)
+        ax.set_yticks(ys)
+        ax.set_yticklabels([LONG[c] for c in ORDER], fontsize=7)
+        ax.set_xlim(0.65, 1.12)
+        ax.set_xticks([0.7, 0.8, 0.9, 1.0])
+        ax.set_xlabel('success rate')
+        ax.set_title(f'{title}: model prediction (open) vs measured (filled)', fontsize=7.6)
+        ax.grid(axis='y', visible=False)
+    save(fig, 'fig14_predicted_vs_measured')
+
+
 if __name__ == '__main__':
     import sys
-    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real', 'cycle']
+    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real', 'cycle', 'maps', 'actions', 'steps', 'timeline', 'predreal']
     for w in which:
-        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real, 'cycle': fig_cycle}[w]()
+        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real, 'cycle': fig_cycle, 'maps': fig_maps, 'actions': fig_actions, 'steps': fig_steps, 'timeline': fig_timeline, 'predreal': fig_predreal}[w]()
