@@ -160,6 +160,11 @@ def main():
     out += ['## By zone (success / n)', '', '| zone | ' + ' | '.join(CONDS) + ' |', '|---|' + '---|' * len(CONDS)]
     for z, cd in zones.items():
         out.append(f'| {z} | ' + ' | '.join(f'{sum(cd[c])}/{len(cd[c])}' if cd.get(c) else '-' for c in CONDS) + ' |')
+    import csv as _csv
+    with open(f'{a.eval_dir}/' + a.out.replace('.md', '_picks.csv'), 'w', newline='') as _f:
+        _w = _csv.DictWriter(_f, fieldnames=list(res[0].keys()))
+        _w.writeheader()
+        _w.writerows(res)
     open(f'{a.eval_dir}/{a.out}', 'w').write('\n'.join(out) + '\n')
     print('\n'.join(out))
 

@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Report/presentation figures -> report/figures/*.png (IEEE-friendly widths, 300 dpi, light surface).
+Palette: validated categorical slots 1-3 (blue, orange, aqua) + neutral grey; value labels on every chart because aqua is < 3:1 on white.
+usage: ../.venv/bin/python make_figures.py"""
+import math
+import numpy as np
+import pandas as pd
+import torch
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+import train_ensemble as te
+
+ROOT = '/mnt/ros_workspace/reward_model_rlproject'
+OUT = f'{ROOT}/report/figures'
+BLUE, ORANGE, AQUA, GREY, INK, MUTED = '#2a78d6', '#eb6834', '#1baf7a', '#9a9a96', '#0b0b0b', '#52514e'
+plt.rcParams.update({'font.size': 8, 'axes.spines.top': False, 'axes.spines.right': False, 'axes.edgecolor': MUTED, 'axes.labelcolor': INK,
+                     'text.color': INK, 'xtick.color': MUTED, 'ytick.color': MUTED, 'axes.grid': True, 'grid.color': '#e6e6e3',
+                     'grid.linewidth': 0.6, 'axes.axisbelow': True, 'figure.dpi': 120, 'savefig.dpi': 300, 'font.family': 'DejaVu Sans'})
+W1, W2 = 3.5, 7.16   # IEEE column / page width in inches
+
+
+def wilson(k, n, z=1.96):
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return c - h, c + h
+
+
+def save(fig, name):
+    fig.tight_layout()
+    fig.savefig(f'{OUT}/{name}.png')
+    plt.close(fig)
+    print('wrote', name)
+
+
+# ---- F1 method pipeline -------------------------------------------------------------------------
+def fig_pipeline():
+    fig, ax = plt.subplots(figsize=(W2, 2.5))
+    ax.axis('off')
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 36)
+    def box(x, y, w, h, text, colour, tc=INK, fs=7.2):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.4,rounding_size=1.2', fc='white', ec=colour, lw=1.4))
+        ax.text(x + w / 2, y + h / 2, text, ha='center', va='center', fontsize=fs, color=tc)
+    def arrow(x1, y1, x2, y2, c=MUTED, style='-|>'):
+        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style, mutation_scale=9, color=c, lw=1.1))
+    box(1, 22, 17, 10, 'Real arm logs\n~990 live picks\n(default +\nrandomized)', GREY)
+    box(24, 22, 17, 10, 'Pre-pick state\nposition, neighbours\n+ action (method,\ngrasp / hover)', BLUE)
+    box(47, 22, 18, 10, 'Reward model\nensemble of success\npredictors', ORANGE)
+    box(71, 22, 18, 10, 'Behavior cloning\nthen PPO fine-tuning\nin the learned model', BLUE)
+    box(71, 4, 18, 10, 'Penalty on model\nuncertainty:\ndisagreement or\ndata distance', ORANGE)
+    box(47, 4, 18, 10, 'Real-arm test\nheuristic, BC, PPO,\nPPO + penalty', AQUA)
+    box(24, 4, 17, 10, 'Compare predicted\nvs measured success', GREY)
+    arrow(18, 27, 24, 27); arrow(41, 27, 47, 27); arrow(65, 27, 71, 27)
+    arrow(80, 14, 80, 22, ORANGE)
+    arrow(71, 9, 65, 9); arrow(47, 9, 41, 9)
+    ax.text(50, 34.2, 'One-step grasp selection: does a gain predicted by the learned model transfer to the real robot?', ha='center', fontsize=8, color=INK, weight='bold')
+    save(fig, 'fig1_pipeline')
+
+
+# ---- F2 data overview ---------------------------------------------------------------------------
+def fig_data():
+    d = pd.read_csv(f'{ROOT}/analysis/dataset/picks_v1.csv')
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9), gridspec_kw={'width_ratios': [1.15, 1]})
+    ax = axes[0]
+    ok, bad = d[d.label_clean == 1], d[d.label_clean == 0]
+    ax.scatter(bad.y, bad.x, s=9, c=ORANGE, marker='x', linewidths=0.8, label=f'failure (n={len(bad)})', zorder=3)
+    ax.scatter(ok.y, ok.x, s=7, c=BLUE, alpha=0.45, linewidths=0, label=f'success (n={len(ok)})', zorder=2)
+    ax.set_xlabel('y (m, robot frame)')
+    ax.set_ylabel('x (m, away from robot)')
+    ax.set_title('(a) Where the 750 live picks happened', fontsize=8)
+    ax.invert_xaxis()
+    ax.legend(fontsize=7, frameon=True, facecolor='white', edgecolor='none', framealpha=0.95, loc='lower left')
+    ax = axes[1]
+    d['method'] = d['method'].fillna('?')
+    rows = [('cup', 'top'), ('cup', 'side'), ('mouse', 'top'), ('mouse', 'side')]
+    vals = []
+    for lab, m in rows:
+        s = d[(d.label == lab) & (d.method == m)]
+        vals.append((len(s), s.label_clean.mean() if len(s) else float('nan')))
+    names = [f'{l}\n{m}' for l, m in rows]
+    cols = [BLUE, ORANGE, BLUE, ORANGE]
+    bars = ax.bar(range(4), [v[1] for v in vals], color=cols, width=0.62)
+    for i, (n, p) in enumerate(vals):
+        ax.text(i, p + 0.02, f'{p:.0%}\nn={n}', ha='center', va='bottom', fontsize=7, color=INK)
+    ax.set_xticks(range(4))
+    ax.set_xticklabels(names, fontsize=7)
+    ax.set_ylim(0, 1.2)
+    ax.set_ylabel('pick success (grip-verified)')
+    ax.set_title('(b) Success by object and grasp method\n(blue = top grasp, orange = side grasp)', fontsize=8)
+    save(fig, 'fig2_data_overview')
+
+
+# ---- F3 calibration + failure taxonomy ----------------------------------------------------------
+def fig_model():
+    ck = torch.load(f'{ROOT}/models/ensemble.pt', weights_only=False)
+    nets = []
+    for sd in ck['nets']:
+        n = te.make_net(len(ck['feats']))
+        n.load_state_dict(sd)
+        nets.append(n)
+    d = te.load()
+    te_ = d[d.pool == 'test_pool']
+    X = te_[te.FEATS].values.astype(float)
+    y = te_.label_clean.values.astype(float)
+    Xt = torch.tensor((X - ck['mu']) / ck['sd'], dtype=torch.float32)
+    with torch.no_grad():
+        p = torch.stack([torch.sigmoid(n(Xt)).squeeze(1) for n in nets]).numpy().mean(0)
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9))
+    ax = axes[0]
+    edges = [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0001]
+    xs, ys, ns = [], [], []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (p >= lo) & (p < hi)
+        if m.sum():
+            xs.append(p[m].mean()); ys.append(y[m].mean()); ns.append(int(m.sum()))
+    ax.plot([0, 1], [0, 1], color=GREY, lw=1, ls='--', label='perfect calibration')
+    ax.plot(xs, ys, color=BLUE, marker='o', ms=5, lw=1.4, label='ensemble (held-out scenes)')
+    for x_, y_, n_ in zip(xs, ys, ns):
+        ax.text(x_ + 0.02, y_ - 0.06, f'n={n_}', fontsize=6.5, color=MUTED)
+    ax.set_xlabel('predicted success probability')
+    ax.set_ylabel('observed success rate')
+    ax.set_title('(a) Reward-model calibration (test pool, n=%d)' % len(y), fontsize=8)
+    ax.legend(fontsize=7, frameon=True, facecolor='white', edgecolor='none', framealpha=0.95, loc='lower right')
+    ax.set_xlim(0, 1.02); ax.set_ylim(0, 1.05)
+    ax = axes[1]
+    pk = pd.read_csv(f'{ROOT}/analysis/dataset/picks_v1.csv')
+    fc = pk[pk.label_clean == 0].failure_category.fillna('unclassified').value_counts()
+    fc = fc.sort_values()
+    labels = {'method-infeasible': 'method infeasible\n(side grasp refused)', 'planning-or-kinematics': 'planning / kinematics', 'parameter-related': 'parameter-related',
+              'unclassified': 'unclassified', 'perception-related': 'perception'}
+    ax.barh([labels.get(i, i) for i in fc.index], fc.values, color=[ORANGE if i == 'method-infeasible' else GREY for i in fc.index], height=0.6)
+    for i, v in enumerate(fc.values):
+        ax.text(v + 2, i, str(v), va='center', fontsize=7)
+    ax.set_xlabel('failed picks (n=%d)' % fc.sum())
+    ax.set_title('(b) Why picks failed', fontsize=8)
+    ax.grid(axis='y', visible=False)
+    save(fig, 'fig3_model_and_failures')
+
+
+# ---- F5/F6 real-arm results ---------------------------------------------------------------------
+ORDER = ['default', 'bc', 'ppo_lam0', 'ppo_lam3', 'wide_ppo_lam0', 'wide_ppo_lam3', 'wide_ppo_knn']
+NAMES = {'default': 'default\nheuristic', 'bc': 'BC', 'ppo_lam0': 'PPO', 'ppo_lam3': 'PPO +\ndisagreement', 'wide_ppo_lam0': 'wide PPO',
+         'wide_ppo_lam3': 'wide PPO +\ndisagreement', 'wide_ppo_knn': 'wide PPO +\ndata distance'}
+
+
+def fig_real():
+    r = pd.read_csv(f'{ROOT}/analysis/eval/report_round1_picks.csv')
+    LONG = {'default': 'default heuristic', 'bc': 'BC', 'ppo_lam0': 'PPO', 'ppo_lam3': 'PPO + disagreement penalty',
+            'wide_ppo_lam0': 'wide-range PPO', 'wide_ppo_lam3': 'wide PPO + disagreement penalty', 'wide_ppo_knn': 'wide PPO + data-distance penalty'}
+    ys = np.arange(len(ORDER))[::-1]
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9), sharey=True)
+    for ax, lab, title, col in zip(axes, ('cup', 'mouse'), ('Cups', 'Mice'), (BLUE, AQUA)):
+        for y, c in zip(ys, ORDER):
+            s_ = r[(r.label == lab) & (r.condition == c)]
+            k, n = int(s_.ok.sum()), len(s_)
+            lo, hi = wilson(k, n)
+            ax.plot([lo, hi], [y, y], color=GREY, lw=2.4, solid_capstyle='round', zorder=2)
+            ax.scatter([k / n], [y], s=34, color=col, edgecolor='white', linewidth=1.0, zorder=3)
+            ax.text(1.065, y, f'{k}/{n}', va='center', fontsize=7)
+        ax.set_yticks(ys)
+        ax.set_yticklabels([LONG[c] for c in ORDER], fontsize=7)
+        ax.set_xlim(0.5, 1.15)
+        ax.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+        ax.set_xlabel('first-attempt pick success')
+        ax.set_title(f'{title} (12 paired picks per condition)', fontsize=8)
+        ax.grid(axis='y', visible=False)
+    fig.text(0.5, 0.005, 'dot = observed rate, bar = 95% Wilson interval; identical positions for every condition', ha='center', fontsize=6.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(f'{OUT}/fig5_real_arm_success.png')
+    plt.close(fig)
+    print('wrote fig5_real_arm_success')
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9), sharey=True, sharex=True)
+    for ax, lab, title, col in zip(axes, ('cup', 'mouse'), ('Cups', 'Mice'), (BLUE, AQUA)):
+        vals = [r[(r.label == lab) & (r.condition == c)].seconds.astype(float).mean() for c in ORDER]
+        ax.barh(ys, vals, color=[ORANGE if c == 'default' else col for c in ORDER], height=0.62)
+        for y, v in zip(ys, vals):
+            ax.text(v + 0.5, y, f'{v:.0f} s', va='center', fontsize=7)
+        ax.set_yticks(ys)
+        ax.set_yticklabels([LONG[c] for c in ORDER], fontsize=7)
+        ax.set_xlim(0, 38)
+        ax.set_xlabel('mean seconds per pick')
+        ax.set_title(f'{title}: time per pick', fontsize=8)
+        ax.grid(axis='y', visible=False)
+    fig.text(0.5, 0.005, 'orange = default heuristic. On top-grasp cup picks it spends 7 s more turning the fingers and\n3 s more on the hover than the learned policies (27.6 s vs 17.0 s)', ha='center', fontsize=6.3, color=MUTED)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(f'{OUT}/fig6_time_per_pick.png')
+    plt.close(fig)
+    print('wrote fig6_time_per_pick')
+
+
+if __name__ == '__main__':
+    import sys
+    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real']
+    for w in which:
+        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real}[w]()

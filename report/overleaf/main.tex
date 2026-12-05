@@ -1,0 +1,214 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Does a Predicted Gain Transfer to the Robot?\\
+Uncertainty-Aware Grasp Selection from Real Robot Logs}
+
+\author{\IEEEauthorblockN{Shashwat Shah}
+\IEEEauthorblockA{University of California, Riverside\\
+CS258/EE227 Final Project (individual)\\
+sshah260@ucr.edu}}
+
+\maketitle
+
+\begin{abstract}
+Training a policy against a learned reward model invites the policy to exploit the model's errors.
+We study this on a real Kinova Gen3 arm that picks cups and computer mice.
+About 1{,}000 logged pick attempts, 549 of them with randomized grasp parameters, train an ensemble of success predictors that serves as the reward model.
+We pose the task as one-step grasp selection (grasp method, grasp offset, hover height), clone a policy from successful grasps, and fine-tune it with PPO, with and without an uncertainty penalty.
+Over 10 seeds, PPO raises the model-judged success of behavior cloning from 0.89 to 0.91--0.96, but exploitation of the reward model appears only when the action range leaves the range covered by the data (gap $0.065\pm0.050$, against $0.012\pm0.021$ inside it).
+A penalty on distance to the logged data removes this gap; a penalty on ensemble disagreement barely reduces it, and a larger ensemble does not help, because the members extrapolate alike.
+On the real arm, 168 paired first-attempt picks across seven conditions show no measurable difference in success: the default controller already succeeds on 13 of 14 runs of 12 picks, so there was no gain to transfer.
+The learned policies are faster on cups (14--21~s against 30~s per pick).
+We report the negative transfer result, its explanation, and the limits of our evaluation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+robot grasping, reward model overoptimization, ensemble uncertainty, behavior cloning, PPO, offline data
+\end{IEEEkeywords}
+
+%--------------------------------------------------------------------
+\section{Introduction}
+Learning from logged robot data is attractive because robot time is expensive, but a policy optimized against a model of the data can score well under that model for reasons that do not hold on the real system. This is the problem studied in offline and model-based reinforcement learning~\cite{levine2020offline,yu2020mopo,kumar2020cql} and, in the language-model setting, as reward model overoptimization~\cite{gao2023overoptimization}. A common remedy is to penalize the reward where the model is uncertain, with ensemble disagreement as the uncertainty estimate~\cite{lakshminarayanan2017ensembles,yu2020mopo}.
+
+Our lab's Kinova Gen3 arm picks objects with fixed rules and has logged every pick with its scene, the parameters used, the grip readings and the outcome. We ask the question that the logs make testable: \emph{do improvements that a learned success model predicts for a grasp policy actually show up on the real robot, and does an ensemble-uncertainty penalty make them more reliable?}
+
+The project began as a multi-step table-clearing problem trained in a learned simulator. Instructor feedback asked whether sequencing matters at all and whether the problem is too ambitious. We checked the logs: in 277 live top-grasp attempts, success was 91--92\% for cups and for mice and did not change with the number of other objects or with the position of the pick in a scene. We therefore reduced the task to one-step grasp selection, and compared four kinds of policy: the original rule-based controller, behavior cloning (BC)~\cite{pomerleau1988alvinn}, BC followed by PPO fine-tuning~\cite{schulman2017ppo}, and PPO with an uncertainty penalty.
+
+\textbf{Contributions.} (i) A dataset-to-policy pipeline on a real arm, with a validated success label. (ii) A 10-seed study of reward-model exploitation, comparing two penalties and two ensemble sizes on two action ranges. (iii) A paired real-arm evaluation of seven policy conditions on two object types. (iv) An honest negative result: predicted gains did not transfer, and we explain why.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig1_pipeline.png}
+\caption{Method overview. Logged picks give a success model (an ensemble); a policy is cloned from successful grasps and fine-tuned against the model, optionally with an uncertainty penalty; the result is tested on the real arm and the predicted and measured success are compared.}
+\label{fig:pipeline}
+\end{figure*}
+
+%--------------------------------------------------------------------
+\section{Methodology}
+\subsection{Platform and data}
+The platform is a Kinova Gen3 7-DoF arm with a Robotiq 2F-140 gripper, static RealSense cameras and a wrist camera, controlled through ROS~2 and MoveIt~2. Objects are detected and placed in a scene graph; a pick has a scene-given position, and the controller re-centres on the object with the wrist camera before grasping. Every pick writes one record: scene state, neighbours, grasp method and heights, per-step timings, finger-joint readings and the outcome.
+
+The modelling set has 750 live cup and mouse picks (726 with a logged grasp method, used for training): 201 from the default controller and 549 collected in an \emph{exploration mode} that draws, for every command, the grasp method (top or side with equal probability), a grasp-height offset (within $\pm0.015$~m), a hover height above the object (0.08--0.16~m) and several motion-timing parameters. All values stay inside limits that were plan-checked against the live MoveIt scene on 18 real positions (hard limits: offset $\pm0.03$~m, hover 0.04--0.20~m). Train and test sets are split by \emph{scene} (groups of five consecutive picks), with every fifth scene held out. Fig.~\ref{fig:data} shows the coverage and the success rate by object and method.
+
+\textbf{Labels.} A pick counts as a success only if it was lifted and the finger-joint reading lies in an object-specific body-grip band (cup 0.15--0.46, mouse 0.40--0.55), which rejects rim and handle pinches. A hand check of 50 stratified records found no label errors.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig2_data_overview.png}
+\caption{(a) Positions of the 750 live picks (robot frame). (b) Grip-verified success by object and grasp method: top grasps succeed about 90\%, cup side grasps 75\%, and mouse side grasps never (137 attempts), so the default controller's side attempts on mice are always refused.}
+\label{fig:data}
+\end{figure*}
+
+\subsection{Problem formulation}
+The decision is made once per object. The state $s$ is the object type, its position $(x,y)$ and height, the number of other objects, the distance to the nearest other object and to the coffee machine. The action $a=(m,\delta_g,h)$ is the grasp method $m\in\{\text{top},\text{side}\}$, a grasp-height offset $\delta_g$ and a hover height $h$, which are the controller's own parameters; the policy output is clipped to the \emph{narrow} range (the range covered by the logs) or to the \emph{wide} range (the full plan-checked limits). Episodes have length one.
+
+\subsection{Reward model}
+The reward model $\bar P(s,a)$ is the mean of an ensemble of small MLPs (two hidden layers of 32 units, 5 members, each trained on a bootstrap resample of the training scenes) predicting the probability that the pick succeeds~\cite{lakshminarayanan2017ensembles}. For the study of uncertainty we also use heterogeneous ensembles of 8 and 20 members that differ in width, depth, regularization, training length and the subset of optional state features they see.
+
+\subsection{Policies and penalties}
+\textbf{BC.} A $64\times64$ MLP policy is trained by maximum likelihood on the actions of successful grasps. Because most data were generated by randomized parameters, these demonstrations are successful \emph{random} choices, not expert behavior.
+
+\textbf{PPO.} Starting from BC, PPO~\cite{schulman2017ppo} (Stable-Baselines3~\cite{raffin2021sb3}, 60{,}000 steps) maximizes $r=\bar P(s,a)-\text{penalty}$, one step per episode, over states sampled from the training scenes. We use two penalties:
+\begin{align}
+r_{\text{dis}} &= \bar P(s,a)-\lambda\,\sigma(s,a), \\
+r_{\text{kNN}} &= \bar P(s,a)-\mu\,\max\!\left(0,\;\tfrac{d_k(s,a)}{d_{90}}-1\right),
+\end{align}
+where $\sigma$ is the standard deviation across ensemble members, $d_k$ is the mean distance to the $k=5$ nearest logged $(s,a)$ pairs in normalized space and $d_{90}$ is the 90th percentile of the same distance among the training data.
+
+\textbf{Exploitation gap.} The training scenes are split into two halves. The reward model is trained on one half and an independent \emph{judge} ensemble on the other. The gap is the predicted success of the policy under the reward model minus its predicted success under the judge, averaged over test-scene states. A gap near zero means the policy's predicted gain is not a feature of one model's errors.
+
+\subsection{Offline sweep and real-arm protocol}
+The sweep covers 10 seeds, the narrow and the wide range, the disagreement penalty ($\lambda\in\{0,1,3,10,30\}$, 8 and 20 members) and the kNN penalty ($\mu\in\{0.25,\dots,4\}$). Every seed redraws the scene split, the ensembles, BC and PPO.
+
+On the arm we test seven conditions: the default controller, BC, PPO, PPO with the disagreement penalty (all on the narrow range) and, on the wide range, PPO, PPO with the disagreement penalty and PPO with the kNN penalty. Each condition performs 12 scored cycles (pick, then place elsewhere) per object type, at the same 12 positions for every condition, mixing far, mid, near and $+y$ positions. The unit of measurement is the \emph{first-attempt} pick (success label as above). Each run verifies from the first pick record that the controller really ran the intended condition. Policies are exported to a small file evaluated by the controller, which clips every value to the hard limits, requires a typed confirmation and is off by default. A person is always at the arm with a hand on the emergency stop.
+
+%--------------------------------------------------------------------
+\section{Results}
+\subsection{The reward model}
+On the 153 held-out picks the ensemble reaches an AUC of 0.947 and a Brier score of 0.071. This overstates its skill: 28 of those picks are mouse side grasps, which always fail and are trivial to predict. Excluding them (125 picks, 90\% success), the AUC is 0.833 (0.893 for top grasps, 0.596 for side grasps) and the Brier score is 0.086, only slightly better than 0.093 for a constant prediction tuned on the test set. Fig.~\ref{fig:model}a shows that the mid-range is not well calibrated, although the bins are small. The dominant failure category is a refused side grasp (151 of 247 failures, Fig.~\ref{fig:model}b). In short, the model is a weak but real signal, which makes it a good place to look for exploitation.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig3_model_and_failures.png}
+\caption{(a) Calibration of the reward model on held-out scenes (the points are bin means; $n$ per bin shown). (b) Failure categories of the 247 failed picks.}
+\label{fig:model}
+\end{figure*}
+
+\subsection{Offline exploitation sweep}
+Over 10 seeds, every PPO variant raises the judge-predicted success above BC (0.892): to 0.92--0.94 on the wide range and 0.91--0.96 on the narrow range (Table~\ref{tab:sweep}). The exploitation gap, however, depends strongly on the action range. On the narrow range, which matches the data, the gap is small ($0.012\pm0.021$) and no penalty changes it. On the wide range it grows to $0.065\pm0.050$ for unpenalized PPO.
+
+On the wide range, the penalties behave differently (Fig.~\ref{fig:gap}). The ensemble-disagreement penalty reduces the gap by only $0.010\pm0.015$ at $\lambda=10$ (6 of 10 seeds improve). A 20-member ensemble lowers the gap on its own, to 0.037, but adding the penalty changes nothing (0.037 at $\lambda=10$). The kNN penalty reduces it steadily with its strength, to $-0.001\pm0.028$ at $\mu=4$, a reduction of $0.066\pm0.053$ relative to unpenalized PPO (8 of 10 seeds improve). The explanation is visible in the ensemble itself: the standard deviation across members is about 0.11 on logged and random off-support actions, but only 0.02--0.04 at the actions PPO converges to. PPO moves to places where the members agree, so disagreement is low exactly where the model is wrong.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{fig4_exploitation_gap.png}
+\caption{Exploitation gap (reward-model prediction minus independent judge) against penalty strength; mean and 95\% interval over 10 seeds. Dashed: BC. The gap appears only on the wide range (bottom); there the data-distance penalty closes it and the ensemble-disagreement penalty barely does.}
+\label{fig:gap}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Wide action range, 10 seeds (mean, 95\% interval of the gap).}
+\label{tab:sweep}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Policy & Judge success & Gap \\
+\midrule
+BC (no PPO)                       & 0.892 & $-0.028\pm0.028$ \\
+PPO, no penalty                   & 0.918 & $0.065\pm0.050$ \\
+PPO, disagreement ($\lambda{=}10$) & 0.928 & $0.055\pm0.046$ \\
+PPO, 20 members ($\lambda{=}10$)   & 0.943 & $0.037\pm0.027$ \\
+PPO, kNN ($\mu{=}1$)               & 0.941 & $0.012\pm0.024$ \\
+PPO, kNN ($\mu{=}4$)               & 0.938 & $-0.001\pm0.028$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Real-arm evaluation}
+Table~\ref{tab:real} and Fig.~\ref{fig:real} summarize the 168 scored first-attempt picks (7 conditions, 2 objects, 12 picks each). Thirteen of the 14 runs succeeded on all 12 picks (95\% Wilson interval 0.76--1.00). The exception is mice with the wide PPO and the disagreement penalty, 10 of 12 (0.55--0.95); one failure was a perception refusal (stale detections of a second object beside the mouse) and the other a grip slip at the far edge of the table. Paired against the default controller at identical positions, the difference is not significant (sign test $p=0.50$). The models were, if anything, pessimistic: the judge predicted 0.92--0.96 for policies that succeeded on every pick. Neither the predicted gain over BC (about +0.03 to +0.06) nor the predicted exploitation (a gap of 0.065 for the unpenalized wide policy) could show up, because with 12 picks per condition only differences of roughly 10--15 points are detectable.
+
+The reason there was no gain to transfer is that the default controller is already at the ceiling on a clear table, and that the arm is insensitive to the parameters the policies exploit. The grasp height was 0.253~m (cups) and 0.232~m (mice) in every condition, because the table floor limit clamps the commanded offset; the hover height changes the speed of a pick, not its success.
+
+There is, however, a real difference in speed on cups (Fig.~\ref{fig:time}). The default controller needs 29.9~s per pick, the learned policies 14--21~s. On top-grasp picks alone the default takes 27.6~s against 17.0~s, mainly in the step that turns the fingers (9.4 against 2.4~s) and in the hover (5.4 against 2.3~s). We did not isolate the cause. The default used a side grasp on 3 of its 12 cup picks and the policies almost never did (one BC pick).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig5_real_arm_success.png}
+\caption{Real-arm first-attempt pick success with 95\% Wilson intervals; identical positions for every condition.}
+\label{fig:real}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig6_time_per_pick.png}
+\caption{Mean seconds per pick. The default heuristic (orange) is slowest on cups.}
+\label{fig:time}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Real-arm results: first-attempt success (of 12) and mean seconds per pick.}
+\label{tab:real}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Cups} & \multicolumn{2}{c}{Mice} \\
+Condition & succ. & s & succ. & s \\
+\midrule
+Default heuristic          & 12 & 29.9 & 12 & 17.7 \\
+BC                         & 12 & 18.2 & 12 & 19.5 \\
+PPO                        & 12 & 18.3 & 12 & 18.5 \\
+PPO + disagreement         & 12 & 17.0 & 12 & 22.2 \\
+Wide PPO                   & 12 & 20.8 & 12 & 18.7 \\
+Wide PPO + disagreement    & 12 & 14.5 & 10 & 16.8 \\
+Wide PPO + data distance   & 12 & 14.2 & 12 & 18.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stress tests that could not be completed}
+To test the transfer where the default might fail, we designed a cup test in the region where the model predicts the largest advantage of top over side grasps (side success 0.23--0.53 against 0.87--0.96), and a cluttered test with a neighbour at 6--16~cm. The side-zone test was started four times with the default controller and stopped each time by the same event: the controller's place check refused a place because the carried cup itself was detected above the target and, as the detector renames the object between cycles, was not recognized as the held cup (4 refusals in 37 cycles; all 37 picks themselves succeeded). In the last attempt, the default used a top grasp on all four picks that fell in the predicted weak box (all succeeded), so its own feasibility check already avoids the weakness the model predicts. The clutter test was designed but not run: we judged that it was unlikely to separate the conditions, since the controller's clearance checks dominate. Fig.~\ref{fig:photos} shows the real setup.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig7_real_camera_frames.png}
+\caption{The real setup: the static workspace camera (left) and the wrist camera (right) during a cup pick (frames from the lab recording of 3 November, before the final experiments).}
+\label{fig:photos}
+\end{figure*}
+
+%--------------------------------------------------------------------
+\section{Code Status and Resources Used}
+\textbf{Code.} The project code is at \url{https://github.com/Shashy2305/RL-Project}: dataset builder, ensembles, BC and PPO, the 10-seed sweep, plotting, and the evaluation runners and analysis. The arm-side policy mode lives in the lab's private ROS~2 package (off by default, typed confirmation, all values clipped to the plan-checked limits). Raw logs and rosbags stay on the lab machine and are not in the repository.
+
+\textbf{Working.} Data building with validated labels; reward-model training; BC and PPO with both penalties; the 10-seed sweep and figures; export of a policy to a file evaluated by the arm controller; paired real-arm evaluation with verification of the running condition; a CHANGELOG that records every decision and correction.
+
+\textbf{Issues and known bugs.} (i) The controller's place check intermittently refuses when the carried object is re-detected under a new identifier (about 1 place in 9 in the side-zone runs); we did not change the controller. (ii) Different cameras can see the same object in different colours, producing duplicate or mislabelled detections that can trigger clearance refusals; a runtime white-balance fix on one camera resets whenever the cameras restart. (iii) The command-line tool used to set parameters is intermittently slow or fails (``node not found''), so each value was read back before every run. (iv) One seed per policy on the arm, and 12 picks per condition. (v) The BC demonstrations come from random choices, not an expert. (vi) The side-zone and clutter stress tests are unfinished.
+
+\textbf{Resources.} ROS~2 Humble, MoveIt~2, a Kinova Gen3 arm with a Robotiq 2F-140 gripper, RealSense cameras; PyTorch~\cite{paszke2019pytorch}, Stable-Baselines3~\cite{raffin2021sb3}, scikit-learn and matplotlib. The coding, analysis and figure scripts were developed with the assistance of Claude Code (Anthropic), and all experiments on the arm were run by the author.
+
+%--------------------------------------------------------------------
+\section{Conclusion}
+We asked whether improvements predicted by a learned reward model transfer to the real robot. In the model, PPO beats BC and exploits the model only when the action range leaves the logged data; a data-distance penalty prevents this, whereas an ensemble-disagreement penalty and a larger ensemble do not, because the members extrapolate alike. On the real arm no policy measurably beat the rule-based controller, and none was measurably worse: the baseline was already at the ceiling and the arm is insensitive to the exploited parameters. The learned policies are faster on cups. The study therefore supports a cautious conclusion: reward-model gains should be validated on the robot in conditions where the baseline can fail, and out-of-distribution penalties should measure distance to the data and not only disagreement.
+
+\section{Future Directions}
+(1) Finish the side-zone and cluttered tests once the place check recognizes the held object, or by a protocol that avoids the carry. (2) Enlarge the action space with parameters that matter on the arm (approach direction, stand-off distance, wrist yaw), since grasp height and hover height barely change success. (3) Test more seeds and more picks per condition on the arm. (4) Collect expert or targeted demonstrations for cloning. (5) Condition the policy on camera images, and revisit multi-step planning if a sequential effect is found.
+
+\section*{Acknowledgment}
+The author thanks the course instructor for feedback that reshaped the project, and the lab for access to the arm and its logs.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

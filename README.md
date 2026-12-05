@@ -6,12 +6,13 @@ actually show up on the real robot, and does an ensemble-uncertainty penalty mak
 
 ## What was done
 - **Data.** ~990 live pick attempts from the lab arm: 201 from the rule-based default controller, 549 with randomized grasp
-  parameters (exploration mode) and the rest older runs. `analysis/dataset/picks_v1.csv` holds the 750 cup/mouse picks used for
-  modelling (state before the pick, action = method / grasp offset / hover height, outcome, scene-level train/test split).
+  parameters (exploration mode) and the rest older runs. `analysis/dataset/picks_v1.csv` holds the 750 cup/mouse picks (726 with a logged grasp method are used for
+  training): state before the pick, action = method / grasp offset / hover height, outcome, scene-level train/test split.
   Label audit: 50 sampled records hand-checked, 0 label errors (`analysis/task6_label_audit/`).
 - **One-step problem.** In 277 live top-grasp picks, success (91-92%) did not depend on neighbours or pick order, so the task is a
   one-step grasp selection, not a multi-step MDP.
-- **Reward model.** Ensembles of success predictors (5, 8 and 20 members) on pre-pick state and action.
+- **Reward model.** Ensembles of success predictors (5, 8 and 20 members) on pre-pick state and action. Held-out AUC 0.947 on all
+  153 test picks, 0.833 without the 28 trivially predictable mouse side grasps (Brier 0.086 vs 0.093 for a constant).
 - **Policies.** Behavior cloning from successful grasps, PPO fine-tuning against the reward model, with and without an
   uncertainty penalty (ensemble disagreement, or distance to the logged data).
 - **Offline sweep.** 10 seeds x {narrow, wide} action range x penalty type/strength (`analysis/sweep/`).
@@ -33,6 +34,10 @@ actually show up on the real robot, and does an ensemble-uncertainty penalty mak
 - The behavior-cloning demonstrations are successful *random* choices, not expert behavior.
 - The side-zone and clutter stress tests could not be completed: the controller's place check intermittently refuses when the carried
   cup is re-detected as a neighbour (about 1 place in 6-8). Partial results are in `CHANGELOG.md`.
+
+## Report and slides
+`report/overleaf/` is the IEEE two-column report source (main.tex, references.bib, figures/); `report/IEEE_report_overleaf.zip` uploads
+directly to Overleaf (steps in `report/OVERLEAF_STEPS.md`). `report/figures/` holds all figures; `scripts/make_figures.py` regenerates them.
 
 ## Layout
 `proposal/` proposal text (v2 = revised after feedback) - `scripts/` data building, training, policies, sweep, evaluation runners -
