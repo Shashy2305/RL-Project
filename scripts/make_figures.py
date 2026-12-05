@@ -193,8 +193,70 @@ def fig_real():
     print('wrote fig6_time_per_pick')
 
 
+# ---- F8 pick-and-place cycle time (cups), paired against the default ----------------------------
+def fig_cycle():
+    import json, os, glob
+    from scipy import stats
+    rows = []
+    for f in sorted(glob.glob(os.path.expanduser('~/.ros/outcomes/outcomes-2026-1*.jsonl'))):
+        rows += [json.loads(l) for l in open(f) if l.strip()]
+    cmds = sorted([r for r in rows if r.get('kind') == 'command' and r.get('live') and r.get('ok') is not None], key=lambda r: float(r['ts']))
+
+    def cycles(cond):
+        out = {}
+        for c in map(json.loads, open(f'{ROOT}/analysis/eval/progress_cup_{cond}_r1.jsonl')):
+            if c['scored']:
+                w = [r for r in cmds if float(r['ts']) >= c['ts'] - 0.5]
+                if w:
+                    out[c['cycle']] = float(w[0]['seconds'])
+        return out
+    base = cycles('default')
+    rng = np.random.default_rng(0)
+    table = [('default', np.mean(list(base.values())), np.nan, np.nan, np.nan, np.nan, 12)]
+    for c in ORDER[1:]:
+        x = cycles(c)
+        idx = sorted(set(base) & set(x))
+        d = np.array([base[i] - x[i] for i in idx])
+        boot = [rng.choice(d, len(d)).mean() for _ in range(5000)]
+        lo, hi = np.percentile(boot, [2.5, 97.5])
+        table.append((c, np.mean([x[i] for i in idx]), d.mean(), lo, hi, stats.wilcoxon(d).pvalue, int((d > 0).sum())))
+    pd.DataFrame(table, columns=['condition', 'cycle_s', 'saving_s', 'ci_lo', 'ci_hi', 'wilcoxon_p', 'positions_faster']).to_csv(f'{ROOT}/analysis/eval/cycle_time_cups.csv', index=False)
+    LONG = {'default': 'default heuristic', 'bc': 'BC', 'ppo_lam0': 'PPO', 'ppo_lam3': 'PPO + disagreement penalty', 'wide_ppo_lam0': 'wide-range PPO',
+            'wide_ppo_lam3': 'wide PPO + disagreement penalty', 'wide_ppo_knn': 'wide PPO + data-distance penalty'}
+    ys = np.arange(len(ORDER))[::-1]
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.9), sharey=True, gridspec_kw={'width_ratios': [1, 1]})
+    ax = axes[0]
+    vals = [t[1] for t in table]
+    ax.barh(ys, vals, color=[ORANGE if c == 'default' else BLUE for c in ORDER], height=0.62)
+    for y, v in zip(ys, vals):
+        ax.text(v + 1, y, f'{v:.0f} s', va='center', fontsize=7)
+    ax.set_yticks(ys)
+    ax.set_yticklabels([LONG[c] for c in ORDER], fontsize=7)
+    ax.set_xlim(0, 80)
+    ax.set_xlabel('mean seconds per pick-and-place cycle')
+    ax.set_title('(a) Cups: full cycle time', fontsize=8)
+    ax.grid(axis='y', visible=False)
+    ax = axes[1]
+    for y, t in zip(ys, table):
+        if t[0] == 'default':
+            continue
+        ax.plot([t[3], t[4]], [y, y], color=GREY, lw=2.4, solid_capstyle='round', zorder=2)
+        ax.scatter([t[2]], [y], s=34, color=BLUE, edgecolor='white', linewidth=1.0, zorder=3)
+        ax.text(31, y, f'{t[2]:.0f} s ({100 * t[2] / table[0][1]:.0f}%)  {t[6]}/12', va='center', fontsize=6.6)
+    ax.axvline(0, color=MUTED, lw=1)
+    ax.set_xlim(-2, 52)
+    ax.set_xlabel('time saved vs default, seconds (95% CI)')
+    ax.set_title('(b) Paired saving over 12 positions', fontsize=8)
+    ax.grid(axis='y', visible=False)
+    fig.text(0.5, 0.005, 'saving = default minus policy at the same position; label = mean saving (% of default) and positions where the policy was faster', ha='center', fontsize=6.3, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(f'{OUT}/fig8_cycle_time_cups.png')
+    plt.close(fig)
+    print('wrote fig8_cycle_time_cups')
+
+
 if __name__ == '__main__':
     import sys
-    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real']
+    which = sys.argv[1:] or ['pipeline', 'data', 'model', 'real', 'cycle']
     for w in which:
-        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real}[w]()
+        {'pipeline': fig_pipeline, 'data': fig_data, 'model': fig_model, 'real': fig_real, 'cycle': fig_cycle}[w]()
