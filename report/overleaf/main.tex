@@ -30,7 +30,7 @@ About 1{,}000 logged pick attempts, 549 of them with randomized grasp parameters
 We pose the task as one-step grasp selection (grasp method, grasp offset, hover height), clone a policy from successful grasps, and fine-tune it with PPO, with and without an uncertainty penalty.
 Over 30 seeds, PPO raises the model-judged success of behavior cloning from 0.90 to 0.92--0.95, but exploitation of the reward model appears only when the action range leaves the range covered by the data (gap $0.084\pm0.037$, against $0.021\pm0.014$ inside it).
 A penalty on distance to the logged data removes this gap (30 seeds, $p<0.001$); a penalty on ensemble disagreement does not ($0.004\pm0.009$), and a larger ensemble does not help, because the members extrapolate alike.
-Because the randomized picks have a known sampling distribution, we also estimate every policy's value from the logged outcomes alone (off-policy evaluation, validated on synthetic data) and compare PPO with model-based argmax and a model-free conservative-Q method: none reliably beats a fixed top grasp inside the data, and policies that exploit the model have no logged support at all.
+Because the randomized picks have a known sampling distribution, we also estimate every policy's value from the logged outcomes alone (off-policy evaluation, validated on synthetic data) and compare PPO with model-based argmax and a model-free conservative-Q method: none reliably beats a fixed top grasp inside the data (also with a stronger gradient-boosting reward model), and policies that exploit the model have no logged support at all. We find no sequential effect in 399 top-grasp picks, which supports the one-step formulation, and a replay of the default controller's logged picks shows it at the ceiling whenever the arm was healthy.
 On the real arm, 168 paired first-attempt picks across seven conditions show no measurable difference in success: the default controller already succeeds on 13 of 14 runs of 12 picks, so there was no gain in success to transfer.
 The learned policies do, however, speed the arm up: on cups a full pick-and-place cycle takes 47--54~s instead of 65~s (18--28\% faster, paired over 12 positions, with no loss of success) because they commit to a straight top grasp; on mice nothing changes.
 We report the negative transfer result, its explanation, the measured speed-up and the limits of our evaluation.
@@ -48,7 +48,7 @@ Our lab's Kinova Gen3 arm picks objects with fixed rules and has logged every pi
 
 The project began as a multi-step table-clearing problem trained in a learned simulator. Before committing to it we checked whether sequencing matters at all: in 277 live top-grasp attempts, success was 91--92\% for cups and for mice and did not change with the number of other objects or with the position of the pick in a scene. With no sequential effect to learn, we reduced the task to one-step grasp selection (a contextual bandit, i.e.\ a one-step Markov decision process), and compared four kinds of policy: the original rule-based controller, behavior cloning (BC)~\cite{pomerleau1988alvinn}, BC followed by PPO fine-tuning~\cite{schulman2017ppo}, and PPO with an uncertainty penalty.
 
-\textbf{Contributions.} (i) A dataset-to-policy pipeline on a real arm, with a validated success label. (ii) A 30-seed study of reward-model exploitation, comparing two penalties and two ensemble sizes on two action ranges. (iii) Off-policy evaluation of every policy from the randomized picks (known sampling probabilities), validated on synthetic data, and a comparison of PPO with model-based and model-free offline methods under scene-grouped cross-validation. (iv) A paired real-arm evaluation of seven policy conditions on two object types. (v) An honest negative result, that predicted gains in success did not transfer, with its explanation. (vi) A measured benefit: 18--28\% shorter pick-and-place cycles on cups, found by the pipeline from the data and verified on the arm.
+\textbf{Contributions.} (i) A dataset-to-policy pipeline on a real arm, with a validated success label. (ii) A 30-seed study of reward-model exploitation, comparing two penalties and two ensemble sizes on two action ranges. (iii) Off-policy evaluation of every policy from the randomized picks (known sampling probabilities), validated on synthetic data, and a comparison of PPO with model-based and model-free offline methods under scene-grouped cross-validation, repeated with a stronger reward model; a powered test for sequential effects; a replay of the default controller's logged picks; and a power analysis of the arm evaluation. (iv) A paired real-arm evaluation of seven policy conditions on two object types. (v) An honest negative result, that predicted gains in success did not transfer, with its explanation. (vi) A measured benefit: 18--28\% shorter pick-and-place cycles on cups, found by the pipeline from the data and verified on the arm.
 
 \begin{figure*}[!t]
 \centering
@@ -103,6 +103,27 @@ The 549 randomized picks chose the method with probability 1/2 and the grasp off
 \section{Results}
 \subsection{The reward model}
 On the 153 held-out picks the ensemble reaches an AUC of 0.947 and a Brier score of 0.071. This overstates its skill: 28 of those picks are mouse side grasps, which always fail and are trivial to predict. Excluding them (125 picks, 90\% success), the AUC is 0.833 (0.893 for top grasps, 0.596 for side grasps) and the Brier score is 0.086, only slightly better than 0.093 for a constant prediction tuned on the test set. Fig.~\ref{fig:model}a shows that the mid-range is not well calibrated, although the bins are small. The dominant failure category is a refused side grasp (151 of 247 failures, Fig.~\ref{fig:model}b). In short, the model is a weak but real signal, which makes it a good place to look for exploitation.
+
+\emph{Is the model the bottleneck?} We compared it with simpler predictors under repeated scene-grouped 5-fold cross-validation over all 750 picks (Table~\ref{tab:rm}). This is stricter than the fixed test pool above, and the MLP ensemble reaches an AUC of 0.857, but only 0.63 without the trivial cases and a log-loss of 0.557 (it is over-confident; temperature scaling reduces the log-loss to 0.382 but does not change the ranking). Gradient boosting and a random forest are clearly better (AUC 0.92, 0.80 without the trivial cases, Brier 0.077). Removing the neighbour features does not hurt gradient boosting (AUC 0.925), in line with the absence of a sequential effect (Sec.~\ref{sec:seq}), whereas removing the action features lowers it to 0.77. The reward model used in the main study is therefore weaker than it could be; Sec.~\ref{sec:gb} repeats the main comparison with a gradient-boosting reward model.
+
+\begin{table}[!t]
+\centering
+\caption{Reward-model baselines, scene-grouped cross-validation (3 repeats, 750 picks). AUC$^*$: without mouse side grasps.}
+\label{tab:rm}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & AUC & AUC$^*$ & Brier & Log-loss \\
+\midrule
+Constant (base rate)        & 0.456 & 0.466 & 0.213 & 0.618 \\
+Logistic regression         & 0.852 & 0.615 & 0.113 & 0.410 \\
+kNN ($k{=}15$)              & 0.870 & 0.664 & 0.102 & 0.446 \\
+Random forest               & 0.917 & 0.784 & 0.081 & 0.290 \\
+Gradient boosting           & 0.921 & 0.796 & 0.077 & 0.274 \\
+MLP ensemble (used)         & 0.857 & 0.631 & 0.112 & 0.557 \\
+MLP ensemble + temperature  & 0.857 & 0.631 & 0.111 & 0.382 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure*}[!t]
 \centering
@@ -163,6 +184,32 @@ PPO, kNN ($\mu{=}4$)               & 0.943 & $-0.006\pm0.012$ \\
 \caption{Nine methods under 5-fold scene-grouped cross-validation, 10 seeds. (a) Narrow range: off-policy value from logged outcomes (dashed: fixed top grasp). (b) Wide range: exploitation gap and share of actions inside the logged data. Dots are seeds; bars are 95\% bootstrap intervals of the mean.}
 \label{fig:algos}
 \end{figure*}
+
+\subsection{Is a sequential model needed?}\label{sec:seq}
+Among the 399 top-grasp picks in 147 scenes (Fig.~\ref{fig:seq}), success is 82\%, 87\%, 93\% and 88\% with 0, 1, 2 and 3 or more other objects on the table and 93\%, 91\%, 84\%, 95\% and 87\% for the first, second, third, fourth and later picks of a scene, with no trend. In a logistic regression with controls for object, position and grasp parameters, the coefficients for the number of neighbours, the distance to the nearest neighbour and the pick order all have scene-clustered 95\% intervals that include zero, and adding them does not improve held-out log-loss under scene-grouped cross-validation ($-0.004$; it helps in 32\% of 200 repeats). The sample could detect a difference of about 7 points for pick order and 11 points for neighbours (80\% power). We therefore find no sequential effect larger than that, which supports the one-step formulation.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig16_sequential.png}
+\caption{Test for a sequential effect on 399 top-grasp picks: success by number of other objects (a) and by pick order (b) with Wilson intervals, and standardized logistic-regression coefficients with scene-clustered bootstrap intervals (c; orange = sequential terms).}
+\label{fig:seq}
+\end{figure*}
+
+\subsection{Replaying the default controller's logged picks}\label{sec:replay}
+The default controller also has 177 logged picks (15--20 November). For each we estimate, from the randomized picks near the same state and object type, how well a policy trained without that scene would have done (kernel-local doubly robust estimate, Fig.~\ref{fig:replay}). On the days when the randomized data were collected (15--16 November, 64 picks), the default succeeded in 98\% of its picks and the estimated success of the fixed top grasp, PPO and PPO with the data-distance penalty is 0.98--0.99: no gain. The default's failures come later: its success falls from 1.00 on 15 November to 0.35 on 19 November, the days of the stuck gripper and the camera recalibration recorded in our log, so the 113 later picks (78\%) are not comparable with the randomized data, which came from a healthy arm. For the same reason the apparent gain of $+0.10$ to $+0.16$ over all picks would be misleading, and we do not claim it. The one suggestive case is the default's side grasps on cups, but only 6 fall in the matching days (83\% against an estimated 0.98 for a top grasp). The replay thus agrees with the arm test: when the arm is healthy, the default is at the ceiling.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{fig17_replay.png}
+\caption{Replay of the default controller's logged picks: measured success of the default and off-policy estimates for four policies, for picks from the same days as the randomized data and for later days when the arm had hardware faults (not comparable). Bars are means over 10 training seeds; error bars are 95\% intervals across seeds and do not include sampling uncertainty.}
+\label{fig:replay}
+\end{figure*}
+
+\subsection{Repeating the comparison with a better reward model}\label{sec:gb}
+We repeated the method comparison (5 seeds, same cross-validation) with a bagged gradient-boosting reward model (8 members) and a gradient-boosting judge. The conclusions hold. Inside the logged range, no learned method beats the fixed top grasp (0.930): PPO is lower (0.906, better in 1 of 5 seeds), as are BC, CQL and the penalized variants. On the wide range the exploitation gap is smaller than with the MLP ensemble but still present for plain PPO (0.052), PPO with the disagreement penalty (0.055) and argmax (0.044, 34\% of actions inside the data), whereas PPO with the data-distance penalty has a gap of 0.007 with 99.9\% of its actions inside the data (lower than plain PPO in 5 of 5 seeds, and than argmax with the same penalty, 0.036, in 5 of 5). A stronger reward model therefore reduces the exploitation but does not remove it, and the ranking of the penalties is unchanged.
+
+\subsection{Robustness and power}
+The off-policy values are not sensitive to the kernel width or to weight clipping in level, but the order of the best methods is: PPO and argmax swap places across the bandwidths tried (0.1--0.5 of the box side), so differences between them are not established. By object, learned methods gain more on cups (argmax 0.94, PPO 0.93, fixed top grasp 0.90) than on mice (fixed top grasp 0.95, PPO 0.96). A power analysis shows how little 12 picks per condition can say: with a baseline at 0.93, detecting a 4-point gain needs about 465 picks per condition and a 2-point gain about 2{,}200; with a baseline at 0.75 a 10-point gain needs about 250. An arm evaluation is only informative where the baseline can fail.
 
 Fig.~\ref{fig:actions} shows where the policies act: plain PPO runs to the corner of the allowed range (and outside the data on the wide range), while the data-distance penalty keeps it inside the data.
 

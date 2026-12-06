@@ -38,6 +38,20 @@ ROOT = te.ROOT
 OUT = f'{ROOT}/analysis/compare'
 RANGES = {'narrow': ((-0.015, 0.08), (0.015, 0.16)), 'wide': ((-0.03, 0.04), (0.03, 0.20))}
 FOLDS, NCAND = 5, 2000
+RM = os.environ.get('REWARD_MODEL', 'mlp')      # 'gb' = bagged gradient-boosting reward model (robustness check)
+
+
+def fit_gb_ensemble(d, scenes, seed0, members=8):
+    """Scene-bootstrap bagged gradient-boosting success model -> predict(X)->(members, n)."""
+    from sklearn.ensemble import GradientBoostingClassifier
+    sub = d[d['scene_id'].isin(scenes)]
+    X, y, sc = sub[te.FEATS].values.astype(float), sub['label_clean'].values.astype(int), sub['scene_id'].values
+    rng, ms = np.random.default_rng(seed0), []
+    for m in range(members):
+        pick = rng.choice(scenes, size=len(scenes), replace=True)
+        idx = np.concatenate([np.where(sc == s)[0] for s in pick])
+        ms.append(GradientBoostingClassifier(n_estimators=100, max_depth=2, learning_rate=0.08, subsample=0.8, random_state=seed0 * 100 + m).fit(X[idx], y[idx]))
+    return lambda Z: np.stack([mm.predict_proba(np.atleast_2d(Z))[:, 1] for mm in ms])
 
 
 def candidates(lo, hi, rng, n=NCAND):
@@ -110,8 +124,12 @@ def task(arg):
     tr_scenes = np.array(sorted(tr.scene_id.unique()))
     np.random.default_rng(900 + seed).shuffle(tr_scenes)
     half = len(tr_scenes) // 2
-    ens_a = V.fit_diverse(d, list(tr_scenes[:half]), seed * 10 + 1, members=8)
-    ens_b = P.fit_ensemble(d, list(tr_scenes[half:]), seed * 10 + 2)
+    if RM == 'gb':
+        ens_a = fit_gb_ensemble(d, list(tr_scenes[:half]), seed * 10 + 1, members=8)
+        ens_b = fit_gb_ensemble(d, list(tr_scenes[half:]), seed * 10 + 2, members=5)
+    else:
+        ens_a = V.fit_diverse(d, list(tr_scenes[:half]), seed * 10 + 1, members=8)
+        ens_b = P.fit_ensemble(d, list(tr_scenes[half:]), seed * 10 + 2)
     S_tr, S_ev = tr[P.STATE].values.astype(float), ev[P.STATE].values.astype(float)
     Xtr, ytr = tr[te.FEATS].values.astype(float), tr.label_clean.values.astype(float)
     knn = V.KnnPenalty(Xtr)
@@ -128,39 +146,53 @@ def task(arg):
     P.bc_train(base, O, A, epochs=40 if smoke else 300)
     base.save(f'{tmp}/bc')
 
-    def from_ppo(model):
-        Aout = np.stack([model.predict(env_eval.norm(s), deterministic=True)[0] for s in S_ev])
+    def from_ppo(model, S=None):
+        S = S_ev if S is None else S
+        Aout = np.stack([model.predict(env_eval.norm(s), deterministic=True)[0] for s in S])
         Aout = np.clip(Aout, -1, 1).astype(np.float64)
         top = (Aout[:, 0] > 0).astype(float)
         g = lo[0] + (Aout[:, 1] + 1) / 2 * (hi[0] - lo[0])
         h = lo[1] + (Aout[:, 2] + 1) / 2 * (hi[1] - lo[1])
         return np.column_stack([g, h]), top
 
-    acts = {'const_top': (np.tile([0.0, 0.12], (len(S_ev), 1)), np.ones(len(S_ev))), 'bc': from_ppo(base)}
-    for name, lam, mu in (('ppo', 0.0, 0.0), ('ppo_std', 10.0, 0.0), ('ppo_knn', 0.0, 2.0)):
-        m = P.PPO.load(f'{tmp}/bc', env=mk(lam, mu), seed=seed, device='cpu')
-        m.learn(steps)
-        acts[name] = from_ppo(m)
+    dv = d[(d['mode'] == 'default') & d.scene_id.isin(held)].reset_index(drop=True)      # logged default-controller picks, held out
+    S_dv = dv[P.STATE].values.astype(float)
     sa = lambda X: ens_a(X).mean(0)                                            # noqa: E731
     lcb = lambda X: ens_a(X).mean(0) - 3 * ens_a(X).std(0)                      # noqa: E731
     knn_s = lambda X: ens_a(X).mean(0) - 2.0 * knn_excess_batch(knn, X)  # noqa: E731
-    acts['argmax'] = argmax_policy(S_ev, sa, lo, hi, seed)
-    acts['argmax_lcb'] = argmax_policy(S_ev, lcb, lo, hi, seed)
+    pol = {'const_top': lambda S: (np.tile([0.0, 0.12], (len(S), 1)), np.ones(len(S))), 'bc': lambda S, m=base: from_ppo(m, S)}
+    for name, lam, mu in (('ppo', 0.0, 0.0), ('ppo_std', 10.0, 0.0), ('ppo_knn', 0.0, 2.0)):
+        m = P.PPO.load(f'{tmp}/bc', env=mk(lam, mu), seed=seed, device='cpu')
+        m.learn(steps)
+        pol[name] = lambda S, m=m: from_ppo(m, S)
+    pol['argmax'] = lambda S: argmax_policy(S, sa, lo, hi, seed)
+    pol['argmax_lcb'] = lambda S: argmax_policy(S, lcb, lo, hi, seed)
     if not smoke:
-        acts['argmax_knn'] = argmax_policy(S_ev, knn_s, lo, hi, seed)
-    acts['cql'] = argmax_policy(S_ev, train_cql(Xtr, ytr, S_tr, lo, hi, seed, epochs=60 if smoke else 300), lo, hi, seed)
+        pol['argmax_knn'] = lambda S: argmax_policy(S, knn_s, lo, hi, seed)
+    cql_score = train_cql(Xtr, ytr, S_tr, lo, hi, seed, epochs=60 if smoke else 300)
+    pol['cql'] = lambda S: argmax_policy(S, cql_score, lo, hi, seed)
     r = ev.label_clean.values.astype(float)
     a_cont, a_top = ev[['g_off', 'h_above']].values, (ev.method == 'top').astype(float).values
     q_log = ens_a(ev[te.FEATS].values.astype(float)).mean(0)
+    X_def = dv[te.FEATS].values.astype(float)
+    q_def = ens_a(X_def).mean(0) if len(dv) else np.zeros(0)
     out = []
-    for name, (pc, pt) in acts.items():
+    for name, f in pol.items():
+        pc, pt = f(S_ev)
         X = np.column_stack([S_ev, pt, pc])
         pa, pb = ens_a(X), ens_b(X)
         w = ope.kernel_weights(pc, pt, a_cont, a_top)
-        out.append({'seed': seed, 'fold': fold, 'range': rname, 'method': name,
-                    'predA': pa.mean(), 'predB': pb.mean(), 'top_share': pt.mean(),
-                    'in_box': float(np.mean(np.all((pc >= ope.LO - 1e-6) & (pc <= ope.HI + 1e-6), axis=1))),
-                    'n': len(S_ev), '_pc': pc, '_pt': pt, '_r': r, '_w': w, '_qpi': pa.mean(0), '_qlog': q_log, '_scene': ev.scene_id.values})
+        row = {'seed': seed, 'fold': fold, 'range': rname, 'method': name,
+               'predA': pa.mean(), 'predB': pb.mean(), 'top_share': pt.mean(),
+               'in_box': float(np.mean(np.all((pc >= ope.LO - 1e-6) & (pc <= ope.HI + 1e-6), axis=1))),
+               'n': len(S_ev), '_pc': pc, '_pt': pt, '_r': r, '_w': w, '_qpi': pa.mean(0), '_qlog': q_log, '_scene': ev.scene_id.values,
+               '_acont': a_cont, '_atop': a_top, '_S': S_ev, '_label': ev.label.values}
+        if len(dv):                                   # counterfactual replay of the default controller's logged picks
+            dpc, dpt = f(S_dv)
+            row.update({'_dv_S': S_dv, '_dv_r': dv.label_clean.values.astype(float), '_dv_qdef': q_def, '_dv_pc': dpc, '_dv_pt': dpt,
+                        '_dv_qpi': ens_a(np.column_stack([S_dv, dpt, dpc])).mean(0), '_dv_method': dv.method.values,
+                        '_dv_label': dv.label.values, '_dv_scene': dv.scene_id.values})
+        out.append(row)
     shutil.rmtree(tmp, ignore_errors=True)
     return out
 
@@ -189,7 +221,7 @@ def main():
     ap.add_argument('--smoke', action='store_true')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    tag = '_smoke' if a.smoke else ''
+    tag = '_smoke' if a.smoke else ('_gb' if RM == 'gb' else '')
     jobs = [(s, f, r, 2000 if a.smoke else a.steps, a.smoke) for s in range(1 if a.smoke else a.seeds)
             for f in range(2 if a.smoke else FOLDS) for r in (['narrow'] if a.smoke else RANGES)]
     res = []

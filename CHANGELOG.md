@@ -499,3 +499,11 @@
 - scripts/sweep_offline.py --start: seeds 10-29 added, merged in analysis/sweep/results_30seeds.csv. Wide-range gap: PPO 0.084, disagreement lambda=10 reduces it by 0.004 (14/30 seeds), 20 members 0.021 (n.s.), kNN mu=4 by 0.089 (22/30, p=0.0001).
 - Findings: inside the data no learned method reliably beats a fixed top grasp (PPO +0.021, 7/10 seeds, p=0.19; BC and CQL lower); on the wide range PPO+kNN has gap -0.015 (99.6% of actions in data) vs argmax+kNN 0.033 (26%), lower in 10/10 seeds.
 - Report (main.tex) and deck sources updated with these; the report intro no longer says the problem was reduced "after instructor feedback" (the 277-pick check is the reason). Not yet rebuilt/published.
+
+## 2026-12-05 (night): sequential test, replay, reward-model baselines, robustness
+- scripts/sequential_test.py: no sequential effect in 399 top-grasp picks (all 3 terms' intervals include 0; held-out log-loss gain -0.004; detectable ~7 points pick order, ~11 neighbours).
+- scripts/replay_default.py: replay of 177 logged default picks. Time confound found: default success fell 1.00 (15 Nov) -> 0.35 (19 Nov) (stuck gripper / recalibration), exploration data are 15-16 Nov only. Matched days (64 picks): default 0.984, policies 0.98-0.99 estimated (no gain). The all-picks gain (+0.10..+0.16) is NOT claimed.
+- scripts/reward_model_baselines.py: scene-grouped CV, MLP ensemble AUC 0.857 (0.63 without trivial mouse side grasps), gradient boosting 0.921 (0.80). Temperature scaling fixes log-loss only.
+- compare_algorithms.py REWARD_MODEL=gb (5 seeds): same conclusions with a gradient-boosting reward model (PPO below fixed top grasp inside data; wide gap PPO 0.052, +kNN 0.007 with 99.9% in data).
+- scripts/ope_sensitivity.py: bandwidth/clipping sweep (order of top methods not stable), per-object breakdown, power analysis (baseline 0.93: ~465 picks per condition for +4 points).
+- Report grew to ~13 pages in the stand-in build: needs trimming for the real IEEEtran / page limit. Not published or pushed.
